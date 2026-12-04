@@ -1,0 +1,31 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "win-vs2026",
+      "displayName": "Windows x64 (VS 2026)",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Debug",
+      "displayName": "Build Debug",
+      "configurePreset": "win-vs2026",
+      "configuration": "Debug"
+    },
+    {
+      "name": "Release",
+      "displayName": "Build Release",
+      "configurePreset": "win-vs2026",
+      "configuration": "Release"
+    }
+  ]
+}

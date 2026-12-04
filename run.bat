@@ -16,8 +16,13 @@ if defined CLEAN_BUILD if exist ".\build" (
     rmdir ".\build" /s /q
 )
 
-cmake -G "Visual Studio 18 2026" -A x64 -S . -B .\build
-cmake --build .\build --config %BUILD_CONFIG%
+@REM  cmake -G "Visual Studio 18 2026" -A x64 -S . -B .\build
+@REM  cmake --build .\build --config %BUILD_CONFIG%
+
+@REM  useing cmake presets
+@REM  cmake --preset win-vs2026 --fresh
+cmake --preset win-vs2026
+cmake --build --preset %BUILD_CONFIG%
 
 if exist ".\build\app\%BUILD_CONFIG%\app.exe" (
     .\build\app\%BUILD_CONFIG%\app.exe
