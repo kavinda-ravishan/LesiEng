@@ -1,6 +1,6 @@
 set(APP_TARGET app)
 
-add_executable(${APP_TARGET} app.cpp)
+add_executable(${APP_TARGET} main.cpp)
 
 # Find the system OpenGL library (opengl32.lib on Windows)
 find_package(OpenGL REQUIRED)
