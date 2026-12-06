@@ -20,16 +20,16 @@ public:
     Logger& operator=(const Logger&) = delete;
     Logger& operator=(Logger&&) = delete;
 
-    static Logger& Get();
-    static void Log(const std::string msg, const Level level = Logger::Level::Info);
-    static void SetLevel(const Level level);
+    static Logger& Get() noexcept;
+    static void Log(const std::string msg, const Level level = Logger::Level::Info) noexcept;
+    static void SetLevel(const Level level) noexcept;
 
 private:
     Logger() = default;
     ~Logger() = default;
 
-    void LogImpl(const std::string msg, const Level level);
-    void SetLevelImpl(const Level level);
+    void LogImpl(const std::string msg, const Level level) const noexcept;
+    void SetLevelImpl(const Level level) noexcept;
 
 private:
     static constexpr std::string_view _s_levels_strs[] {
