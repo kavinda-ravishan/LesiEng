@@ -5,14 +5,19 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(MSVC)
+    add_compile_options(/MP)
+endif()
+
 # Skip building GLFW's extra targets to speed up compilation
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-
 add_subdirectory(ThirdPartyLibs\\glfw-3.5.1)
 
+# Lesi Lib
 set(LESI_ENG_LIB_TARGET lesi_eng)
 add_subdirectory(Engine)
 
+# Main App
 add_subdirectory(App)
