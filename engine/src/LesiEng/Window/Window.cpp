@@ -11,8 +11,8 @@
 
 class LesiExceptGLFW final : public LesiExcept {
 public:
-    explicit LesiExceptGLFW(const std::string& msg)
-    : LesiExcept("GLFW " + msg)
+    explicit LesiExceptGLFW(const std::string& msg, const std::source_location location = std::source_location::current())
+    : LesiExcept("GLFW " + msg, location)
     {
         const char* description;
         int code = glfwGetError(&description);
@@ -76,8 +76,7 @@ Window::Window(const int width, const int height, const char* name) {
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     /* Create a windowed mode window and its OpenGL context */
     window = glfwCreateWindow(width, height, name, NULL, NULL);
-    if (!window)
-    {
+    if (!window) {
         LesiExceptGLFW except("Window Creation Failed");
         glfwTerminate();
         throw except;

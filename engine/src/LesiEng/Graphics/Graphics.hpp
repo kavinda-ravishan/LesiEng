@@ -3,7 +3,7 @@
 #include <d3d12.h>
 #include <dxgi1_4.h>
 #include <wrl/client.h>
-#include <stdexcept>
+#include <LesiEng/Core/LesiExcept.hpp>
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
@@ -13,14 +13,14 @@ public:
     Graphics(const int width, const int height, HWND window_handle) {
         UINT dxgiFactoryFlags = 0;
 
-#if defined(_DEBUG)
+#ifndef NDEBUG
         // Must happen BEFORE D3D12CreateDevice
         Microsoft::WRL::ComPtr<ID3D12Debug> debugController;
         if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))) {
             debugController->EnableDebugLayer();
             dxgiFactoryFlags |= DXGI_CREATE_FACTORY_DEBUG;
         }
-#endif
+#endif // !NDEBUG
 
         // 1. Create DXGI Factory & D3D12 Device
         ThrowIfFailed(CreateDXGIFactory2(dxgiFactoryFlags, IID_PPV_ARGS(&m_dxgiFactory)));

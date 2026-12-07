@@ -1,9 +1,15 @@
 #pragma once
+#include <source_location>
+#include <stdexcept>
 #include <string>
 
 class LesiExcept : public std::exception {
 public:
-    explicit LesiExcept(const std::string& msg): _msg(msg) {}
+    LesiExcept(
+        const std::string& msg, 
+        const std::source_location location
+    );
+
     virtual ~LesiExcept() = default;
 
     const char* what() const noexcept override;
