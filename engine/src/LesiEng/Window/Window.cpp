@@ -23,7 +23,7 @@ public:
     }
 };
 
-Window::Window() {
+Window::Window(const int width, const int height, const char* name) {
     GLFWwindow* window;
 
     /* Initialize the library */
@@ -31,8 +31,11 @@ Window::Window() {
         throw LesiExceptGLFW("Init Failed");
     }
 
+    // disable window resize and maximize
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+
     /* Create a windowed mode window and its OpenGL context */
-    window = glfwCreateWindow(640, 480, "Lesi-Engine", NULL, NULL);
+    window = glfwCreateWindow(width, height, name, NULL, NULL);
     if (!window)
     {
         LesiExceptGLFW except("Window Creation Failed");

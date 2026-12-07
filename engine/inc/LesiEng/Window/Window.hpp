@@ -7,7 +7,7 @@ class Window final {
     friend class Mouse;
     
 public:
-    Window();
+    Window(const int width, const int height, const char* name);
     ~Window() = default;
 
     Window(const Window&) = delete;

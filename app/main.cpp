@@ -6,7 +6,7 @@ int main(void) {
     Logger::SetLevel(Logger::Level::Info);
 
     try {
-        Window window;
+        Window window{640, 480, "Lesi-Engine"};
     } catch (const std::exception& e) {
         Logger::Log(e.what(), Logger::Level::Error);
 		return EXIT_FAILURE;
