@@ -1,14 +1,12 @@
 #pragma once
+#include <memory>
 #include <LesiEng\Window\Mouse.hpp>
 #include <LesiEng\Window\Keyboard.hpp>
 
 class Window final {
-    friend class Keyboard;
-    friend class Mouse;
-    
 public:
     Window(const int width, const int height, const char* name);
-    ~Window() = default;
+    ~Window();
 
     Window(const Window&) = delete;
     Window(Window&&) = delete;
@@ -16,12 +14,7 @@ public:
     Window& operator=(Window&&) = delete;
 
 private:
-    struct WindowInputContext {
-        Keyboard* keyboard;
-        Mouse* mouse;
-    };
-
+    std::unique_ptr<struct WindowInputContext> _window_input_context_ptr{};
     Keyboard _keyboard{};
     Mouse _mouse{};
-    WindowInputContext _window_input_context{};
 };

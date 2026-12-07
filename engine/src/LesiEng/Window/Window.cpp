@@ -23,6 +23,39 @@ public:
     }
 };
 
+struct WindowInputContext {
+    Keyboard* keyboard;
+    Mouse* mouse;
+};
+
+static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept{
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->keyboard) {
+        ctx->keyboard->_HandleKey(static_cast<void*>(window), key, scancode, action, mods);
+    }
+}
+
+static void ButtonCallback(GLFWwindow* window, int button, int action, int mods) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->_HandleButton(static_cast<void*>(window), button, action, mods);
+    }
+}
+
+static void CursorPosCallback(GLFWwindow* window, double xpos, double ypos) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->_HandleCursorPos(static_cast<void*>(window), xpos, ypos);
+    }
+}
+
+static void ScrollCallback(GLFWwindow* window, double xoffset, double yoffset) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->_HandleScroll(static_cast<void*>(window), xoffset, yoffset);
+    }
+}
+
 Window::Window(const int width, const int height, const char* name) {
     GLFWwindow* window;
 
@@ -46,15 +79,16 @@ Window::Window(const int width, const int height, const char* name) {
     /* Make the window's context current */
     glfwMakeContextCurrent(window);
 
-    _window_input_context.keyboard = &_keyboard,
-    _window_input_context.mouse = &_mouse;
-    glfwSetWindowUserPointer(window, &_window_input_context);
+    _window_input_context_ptr = std::make_unique<WindowInputContext>();
+    _window_input_context_ptr->keyboard = &_keyboard,
+    _window_input_context_ptr->mouse = &_mouse;
+    glfwSetWindowUserPointer(window, _window_input_context_ptr.get());
 
     // Register callbacks with the window
-    glfwSetKeyCallback(window, Keyboard::KeyCallback);
-    glfwSetMouseButtonCallback(window, Mouse::ButtonCallback);
-    glfwSetCursorPosCallback(window, Mouse::CursorPosCallback);
-    glfwSetScrollCallback(window, Mouse::ScrollCallback);
+    glfwSetKeyCallback(window, KeyCallback);
+    glfwSetMouseButtonCallback(window, ButtonCallback);
+    glfwSetCursorPosCallback(window, CursorPosCallback);
+    glfwSetScrollCallback(window, ScrollCallback);
 
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
@@ -71,3 +105,5 @@ Window::Window(const int width, const int height, const char* name) {
 
     glfwTerminate();
 }
+
+Window::~Window() {}
