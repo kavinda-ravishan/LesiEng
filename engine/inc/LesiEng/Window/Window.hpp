@@ -1,6 +1,6 @@
 #pragma once
-#include "Mouse.hpp"
-#include "Keyboard.hpp"
+#include <LesiEng\Window\Mouse.hpp>
+#include <LesiEng\Window\Keyboard.hpp>
 
 class Window final {
     friend class Keyboard;

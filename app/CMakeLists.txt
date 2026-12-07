@@ -1,12 +1,5 @@
-set(APP_TARGET app)
+set(LESI_APP_TARGET app)
 
-add_executable(${APP_TARGET} Main.cpp Logger.cpp LesiExcept.cpp Window.cpp Keyboard.cpp Mouse.cpp)
+add_executable(${LESI_APP_TARGET} Main.cpp)
 
-# Find the system OpenGL library (opengl32.lib on Windows)
-find_package(OpenGL REQUIRED)
-
-# Link both GLFW and OpenGL
-target_link_libraries(${APP_TARGET} PRIVATE 
-    glfw
-    OpenGL::GL
-)
+target_link_libraries(${LESI_APP_TARGET} PRIVATE ${LESI_ENG_LIB_TARGET})

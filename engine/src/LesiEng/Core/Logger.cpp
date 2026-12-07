@@ -1,5 +1,5 @@
 #include <iostream>
-#include "Logger.hpp"
+#include <LesiEng\Core\Logger.hpp>
 
 Logger& Logger::Get() noexcept {
     static Logger s_logger;

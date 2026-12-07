@@ -1,8 +1,8 @@
 #include <sstream>
-#include "Logger.hpp"
 #include <GLFW/glfw3.h>
-#include "Window.hpp"
-#include "Mouse.hpp"
+#include <LesiEng\Core\Logger.hpp>
+#include <LesiEng\Window\Window.hpp>
+#include <LesiEng\Window\Mouse.hpp>
 
 void Mouse::HandleButton(GLFWwindow *window, int button, int action, int mods) noexcept {
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {

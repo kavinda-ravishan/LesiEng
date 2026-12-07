@@ -1,7 +1,7 @@
 #include <GLFW/glfw3.h>
-#include "Logger.hpp"
-#include "Window.hpp"
-#include "Keyboard.hpp"
+#include <LesiEng/Core/Logger.hpp>
+#include <LesiEng/Window/Window.hpp>
+#include <LesiEng/Window/Keyboard.hpp>
 
 void Keyboard::KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept{
     auto* const ctx = static_cast<Window::WindowInputContext*>(glfwGetWindowUserPointer(window));

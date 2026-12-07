@@ -1,8 +1,8 @@
 #include <sstream>
 #include <string>
 #include <GLFW/glfw3.h>
-#include "LesiExcept.hpp"
-#include "Window.hpp"
+#include <LesiEng\Core\LesiExcept.hpp>
+#include <LesiEng\Window\Window.hpp>
 
 class LesiExceptGLFW final : public LesiExcept {
 public:
