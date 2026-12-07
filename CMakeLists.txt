@@ -1,5 +1,5 @@
 cmake_minimum_required (VERSION 3.20)
-project(LesiEng LANGUAGES CXX)
+project(LesiEng VERSION 1.0.0 LANGUAGES C CXX HOMEPAGE_URL "https://github.com/kavinda-ravishan/LesiEng")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
