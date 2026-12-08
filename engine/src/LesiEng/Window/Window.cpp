@@ -11,7 +11,7 @@
 
 class LesiExceptGLFW final : public LesiExcept {
 public:
-    explicit LesiExceptGLFW(const std::string& msg, const std::source_location location = std::source_location::current())
+    LesiExceptGLFW(const std::string& msg, const std::source_location location = std::source_location::current())
     : LesiExcept("GLFW " + msg, location)
     {
         const char* description;
