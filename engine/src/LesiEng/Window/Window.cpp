@@ -28,53 +28,20 @@ public:
     }
 };
 
-struct WindowInputContext {
-    Keyboard* keyboard;
-    Mouse* mouse;
-};
-
-static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept{
-    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
-    if(ctx && ctx->keyboard) {
-        ctx->keyboard->_HandleKey(static_cast<void*>(window), key, scancode, action, mods);
-    }
-}
-
-static void ButtonCallback(GLFWwindow* window, int button, int action, int mods) noexcept {
-    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
-    if(ctx && ctx->mouse) {
-        ctx->mouse->_HandleButton(static_cast<void*>(window), button, action, mods);
-    }
-}
-
-static void CursorPosCallback(GLFWwindow* window, double xpos, double ypos) noexcept {
-    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
-    if(ctx && ctx->mouse) {
-        ctx->mouse->_HandleCursorPos(static_cast<void*>(window), xpos, ypos);
-    }
-}
-
-static void ScrollCallback(GLFWwindow* window, double xoffset, double yoffset) noexcept {
-    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
-    if(ctx && ctx->mouse) {
-        ctx->mouse->_HandleScroll(static_cast<void*>(window), xoffset, yoffset);
-    }
-}
-
 Window::Window(const int width, const int height, const char* name) {
     GLFWwindow* window;
 
     // for use DX12 as graphics API
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
-    /* Initialize the library */
+    // Initialize the library
     if (!glfwInit()) {
         throw LesiExceptGLFW("Init Failed");
     }
 
     // disable window resize and maximize
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-    /* Create a windowed mode window and its OpenGL context */
+    // Create a windowed mode window and its OpenGL context
     window = glfwCreateWindow(width, height, name, NULL, NULL);
     if (!window) {
         LesiExceptGLFW except("Window Creation Failed");
@@ -85,26 +52,25 @@ Window::Window(const int width, const int height, const char* name) {
     // Retrieve the Win32 window handle
     _window_handle = static_cast<void*>(glfwGetWin32Window(window));
 
-    /* Make the window's context current */
+    // Make the window's context current
     glfwMakeContextCurrent(window);
 
-    _window_input_context_ptr = std::make_unique<WindowInputContext>();
-    _window_input_context_ptr->keyboard = &_keyboard,
-    _window_input_context_ptr->mouse = &_mouse;
-    glfwSetWindowUserPointer(window, _window_input_context_ptr.get());
+    _window_input_context.keyboard = &_keyboard,
+    _window_input_context.mouse = &_mouse;
+    glfwSetWindowUserPointer(window, &_window_input_context);
 
     // Register callbacks with the window
-    glfwSetKeyCallback(window, KeyCallback);
-    glfwSetMouseButtonCallback(window, ButtonCallback);
-    glfwSetCursorPosCallback(window, CursorPosCallback);
-    glfwSetScrollCallback(window, ScrollCallback);
+    glfwSetKeyCallback(window, Window::KeyCallback);
+    glfwSetMouseButtonCallback(window, Window::ButtonCallback);
+    glfwSetCursorPosCallback(window, Window::CursorPosCallback);
+    glfwSetScrollCallback(window, Window::ScrollCallback);
 
     Graphics gfx(width, height, static_cast<HWND>(_window_handle));
 
-    /* Loop until the user closes the window */
+    // Loop until the user closes the window
     while (!glfwWindowShouldClose(window)) {
 
-        /* Poll for and process events */
+        // Poll for and process events
         glfwPollEvents();
 
         gfx.ClearAndPresent(0.1f, 0.2f, 0.45f); // Deep blue background
@@ -118,4 +84,32 @@ Window::~Window() {}
 
 void *Window::GetWindowHandle() const noexcept {
     return _window_handle;
+}
+
+void Window::KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->keyboard) {
+        ctx->keyboard->HandleKey(static_cast<void*>(window), key, scancode, action, mods);
+    }
+}
+
+void Window::ButtonCallback(GLFWwindow* window, int button, int action, int mods) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->HandleButton(static_cast<void*>(window), button, action, mods);
+    }
+}
+
+void Window::CursorPosCallback(GLFWwindow* window, double xpos, double ypos) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->HandleCursorPos(static_cast<void*>(window), xpos, ypos);
+    }
+}
+
+void Window::ScrollCallback(GLFWwindow* window, double xoffset, double yoffset) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->mouse) {
+        ctx->mouse->HandleScroll(static_cast<void*>(window), xoffset, yoffset);
+    }
 }

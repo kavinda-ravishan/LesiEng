@@ -7,7 +7,7 @@ class LesiExcept : public std::exception {
 public:
     LesiExcept(
         const std::string& msg, 
-        const std::source_location location
+        const std::source_location location = std::source_location::current()
     );
 
     virtual ~LesiExcept() = default;

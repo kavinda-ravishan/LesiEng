@@ -1,5 +1,4 @@
 #pragma once
-#include <memory>
 #include <LesiEng/Window/Mouse.hpp>
 #include <LesiEng/Window/Keyboard.hpp>
 
@@ -16,10 +15,19 @@ public:
     void* GetWindowHandle() const noexcept;
 
 private:
+    static void KeyCallback(struct GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
+    static void ButtonCallback(struct GLFWwindow* window, int button, int action, int mods) noexcept;
+    static void CursorPosCallback(struct GLFWwindow* window, double xpos, double ypos) noexcept;
+    static void ScrollCallback(struct GLFWwindow* window, double xoffset, double yoffset) noexcept;
+
+private:
+    struct WindowInputContext {
+        Keyboard* keyboard;
+        Mouse* mouse;
+    };
+
     void* _window_handle{nullptr}; // HWND
-
-    std::unique_ptr<struct WindowInputContext> _window_input_context_ptr{};
-
+    WindowInputContext _window_input_context{};
     Keyboard _keyboard{};
     Mouse _mouse{};
 };

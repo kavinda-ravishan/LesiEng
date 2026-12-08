@@ -2,7 +2,7 @@
 #include <LesiEng/Core/Logger.hpp>
 #include <LesiEng/Window/Keyboard.hpp>
 
-void Keyboard::_HandleKey(void* window, int key, int scancode, int action, int mods) noexcept {
+void Keyboard::HandleKey(void* window, int key, int scancode, int action, int mods) noexcept {
     auto* glfw_window = static_cast<GLFWwindow*>(window);
     
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {

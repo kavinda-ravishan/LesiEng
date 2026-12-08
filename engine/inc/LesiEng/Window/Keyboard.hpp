@@ -1,6 +1,8 @@
 #pragma once
 
 class Keyboard final {
+    friend class Window;
+
 public:
     Keyboard() = default;
     ~Keyboard() = default;
@@ -10,5 +12,6 @@ public:
     Keyboard& operator=(const Keyboard&) = delete;
     Keyboard& operator=(Keyboard&&) = delete;
 
-    void _HandleKey(void* window, int key, int scancode, int action, int mods) noexcept;
+private:
+    void HandleKey(void* window, int key, int scancode, int action, int mods) noexcept;
 };

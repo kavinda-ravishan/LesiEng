@@ -3,7 +3,7 @@
 #include <LesiEng/Core/Logger.hpp>
 #include <LesiEng/Window/Mouse.hpp>
 
-void Mouse::_HandleButton(void* window, int button, int action, int mods) noexcept {
+void Mouse::HandleButton(void* window, int button, int action, int mods) noexcept {
     auto* glfw_window = static_cast<GLFWwindow*>(window);
 
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
@@ -11,7 +11,7 @@ void Mouse::_HandleButton(void* window, int button, int action, int mods) noexce
     }
 }
 
-void Mouse::_HandleCursorPos(void* window, double xpos, double ypos) noexcept {
+void Mouse::HandleCursorPos(void* window, double xpos, double ypos) noexcept {
     auto* glfw_window = static_cast<GLFWwindow*>(window);
 
     std::stringstream ss;
@@ -19,7 +19,7 @@ void Mouse::_HandleCursorPos(void* window, double xpos, double ypos) noexcept {
     Logger::Log(ss.str());
 }
 
-void Mouse::_HandleScroll(void* window, double xoffset, double yoffset) noexcept {
+void Mouse::HandleScroll(void* window, double xoffset, double yoffset) noexcept {
     auto* glfw_window = static_cast<GLFWwindow*>(window);
 
     std::stringstream ss;
