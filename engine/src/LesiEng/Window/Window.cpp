@@ -7,7 +7,7 @@
 
 #include <LesiEng/Core/LesiExcept.hpp>
 #include <LesiEng/Window/Window.hpp>
-#include <LesiEng/Graphics/Graphics.hpp>
+#include <LesiEng/Graphics/GraphicsTest.hpp>
 
 class LesiExceptGLFW final : public LesiExcept {
 public:
@@ -65,7 +65,7 @@ Window::Window(const int width, const int height, const char* name) {
     glfwSetCursorPosCallback(window, Window::CursorPosCallback);
     glfwSetScrollCallback(window, Window::ScrollCallback);
 
-    Graphics gfx(width, height, static_cast<HWND>(_window_handle));
+    GraphicsTest gfx(width, height, static_cast<HWND>(_window_handle));
 
     // Loop until the user closes the window
     while (!glfwWindowShouldClose(window)) {

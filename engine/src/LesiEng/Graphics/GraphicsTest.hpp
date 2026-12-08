@@ -8,9 +8,9 @@
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 
-class Graphics final {
+class GraphicsTest final {
 public:
-    Graphics(const int width, const int height, HWND window_handle) {
+    GraphicsTest(const int width, const int height, HWND window_handle) {
         UINT dxgiFactoryFlags = 0;
 
 #ifndef NDEBUG
@@ -82,7 +82,7 @@ public:
         m_fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     }
 
-    ~Graphics() {
+    ~GraphicsTest() {
         WaitForGpu();
         if (m_fenceEvent) {
             CloseHandle(m_fenceEvent);
@@ -125,10 +125,10 @@ public:
         WaitForGpu();
     }
 
-    Graphics(const Graphics&) = delete;
-    Graphics(Graphics&&) = delete;
-    Graphics& operator=(const Graphics&) = delete;
-    Graphics& operator=(Graphics&&) = delete;
+    GraphicsTest(const GraphicsTest&) = delete;
+    GraphicsTest(GraphicsTest&&) = delete;
+    GraphicsTest& operator=(const GraphicsTest&) = delete;
+    GraphicsTest& operator=(GraphicsTest&&) = delete;
 
 private:
     void WaitForGpu() {
