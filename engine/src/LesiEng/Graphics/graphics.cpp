@@ -2,12 +2,13 @@
 #include <dxgi1_4.h>
 #include <wrl/client.h>
 #include <LesiEng/Core/lesi_except.hpp>
+#include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 
-#pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "dxgi.lib")
-
-Graphics::Graphics(const int width, const int height, void *window_handle) {
+Graphics::Graphics(const int width, const int height, void* window_handle) {
+    Logger::Log("Graphics initialized");
 }
 
-Graphics::~Graphics() {}
+Graphics::~Graphics() {
+    Logger::Log("Graphics destroyed");
+}

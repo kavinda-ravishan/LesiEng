@@ -1,5 +1,5 @@
 #pragma once
-#include <memory>
+// #include <memory>
 
 class App final {
 public:
@@ -14,6 +14,6 @@ public:
     void Go() const;
 
 private:
-    std::unique_ptr<class Window> _window{};
-    std::unique_ptr<class GraphicsTest> _graphics_test{};
+    // std::unique_ptr<class Window> _window{};
+    // std::unique_ptr<class GraphicsTest> _graphics_test{};
 };

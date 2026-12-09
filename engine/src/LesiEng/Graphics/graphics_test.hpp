@@ -5,9 +5,6 @@
 #include <wrl/client.h>
 #include <LesiEng/Core/lesi_except.hpp>
 
-#pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "dxgi.lib")
-
 class GraphicsTest final {
 public:
     GraphicsTest(const int width, const int height, HWND window_handle) {
