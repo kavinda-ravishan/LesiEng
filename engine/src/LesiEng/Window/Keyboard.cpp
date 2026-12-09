@@ -1,5 +1,5 @@
 #include <GLFW/glfw3.h>
-#include <LesiEng/Core/Logger.hpp>
+#include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/Keyboard.hpp>
 
 void Keyboard::HandleKey(void* window, int key, int scancode, int action, int mods) noexcept {

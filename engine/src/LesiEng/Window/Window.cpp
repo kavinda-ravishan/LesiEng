@@ -5,9 +5,9 @@
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 
-#include <LesiEng/Core/LesiExcept.hpp>
-#include <LesiEng/Window/Window.hpp>
-#include <LesiEng/Graphics/GraphicsTest.hpp>
+#include <LesiEng/Core/lesi_except.hpp>
+#include <LesiEng/Window/window.hpp>
+#include <LesiEng/Graphics/graphics_test.hpp>
 
 class LesiExceptGLFW final : public LesiExcept {
 public:

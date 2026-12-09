@@ -1,4 +1,4 @@
-#include <LesiEng/Core/LesiExcept.hpp>
+#include <LesiEng/Core/lesi_except.hpp>
 
 LesiExcept::LesiExcept(
     const std::string& message, 

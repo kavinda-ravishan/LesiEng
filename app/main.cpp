@@ -1,6 +1,6 @@
 #include <exception>
-#include <LesiEng/Core/Logger.hpp>
-#include <LesiEng/Window/Window.hpp>
+#include <LesiEng/Core/logger.hpp>
+#include <LesiEng/Window/window.hpp>
 
 int main(void) {
     Logger::SetLevel(Logger::Level::Info);

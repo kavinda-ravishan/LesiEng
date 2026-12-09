@@ -1,7 +1,7 @@
 #include <sstream>
 #include <GLFW/glfw3.h>
-#include <LesiEng/Core/Logger.hpp>
-#include <LesiEng/Window/Mouse.hpp>
+#include <LesiEng/Core/logger.hpp>
+#include <LesiEng/Window/mouse.hpp>
 
 void Mouse::HandleButton(void* window, int button, int action, int mods) noexcept {
     auto* glfw_window = static_cast<GLFWwindow*>(window);

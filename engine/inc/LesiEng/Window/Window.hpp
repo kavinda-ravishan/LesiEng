@@ -1,6 +1,6 @@
 #pragma once
-#include <LesiEng/Window/Mouse.hpp>
-#include <LesiEng/Window/Keyboard.hpp>
+#include <LesiEng/Window/mouse.hpp>
+#include <LesiEng/Window/keyboard.hpp>
 
 class Window final {
 public:
