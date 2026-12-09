@@ -7,7 +7,6 @@
 
 #include <LesiEng/Core/lesi_except.hpp>
 #include <LesiEng/Window/window.hpp>
-#include <LesiEng/Graphics/graphics_test.hpp>
 
 class LesiExceptGLFW final : public LesiExcept {
 public:
@@ -29,8 +28,6 @@ public:
 };
 
 Window::Window(const int width, const int height, const char* name) {
-    GLFWwindow* window;
-
     // for use DX12 as graphics API
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
@@ -42,48 +39,43 @@ Window::Window(const int width, const int height, const char* name) {
     // disable window resize and maximize
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     // Create a windowed mode window and its OpenGL context
-    window = glfwCreateWindow(width, height, name, NULL, NULL);
-    if (!window) {
+    _glfw_window_ptr = glfwCreateWindow(width, height, name, NULL, NULL);
+    if (!_glfw_window_ptr) {
         LesiExceptGLFW except("Window Creation Failed");
         glfwTerminate();
         throw except;
     }
 
-    // Retrieve the Win32 window handle
-    _window_handle = static_cast<void*>(glfwGetWin32Window(window));
-
     // Make the window's context current
-    glfwMakeContextCurrent(window);
+    glfwMakeContextCurrent(_glfw_window_ptr);
 
     _window_input_context.keyboard = &_keyboard,
     _window_input_context.mouse = &_mouse;
-    glfwSetWindowUserPointer(window, &_window_input_context);
+    glfwSetWindowUserPointer(_glfw_window_ptr, &_window_input_context);
 
     // Register callbacks with the window
-    glfwSetKeyCallback(window, Window::KeyCallback);
-    glfwSetMouseButtonCallback(window, Window::ButtonCallback);
-    glfwSetCursorPosCallback(window, Window::CursorPosCallback);
-    glfwSetScrollCallback(window, Window::ScrollCallback);
+    glfwSetKeyCallback(_glfw_window_ptr, Window::KeyCallback);
+    glfwSetMouseButtonCallback(_glfw_window_ptr, Window::ButtonCallback);
+    glfwSetCursorPosCallback(_glfw_window_ptr, Window::CursorPosCallback);
+    glfwSetScrollCallback(_glfw_window_ptr, Window::ScrollCallback);
+}
 
-    GraphicsTest gfx(width, height, static_cast<HWND>(_window_handle));
-
-    // Loop until the user closes the window
-    while (!glfwWindowShouldClose(window)) {
-
-        // Poll for and process events
-        glfwPollEvents();
-
-        gfx.ClearAndPresent(0.1f, 0.2f, 0.45f); // Deep blue background
-    }
-
-    glfwDestroyWindow(window);
+Window::~Window() {
+    glfwDestroyWindow(_glfw_window_ptr);
     glfwTerminate();
 }
 
-Window::~Window() {}
-
 void *Window::GetWindowHandle() const noexcept {
-    return _window_handle;
+    // Retrieve the Win32 window handle
+    return static_cast<void*>(glfwGetWin32Window(_glfw_window_ptr));
+}
+
+bool Window::WindowShouldClose() const noexcept {
+    return glfwWindowShouldClose(_glfw_window_ptr);
+}
+
+void Window::PollEvents() const noexcept {
+    glfwPollEvents();
 }
 
 void Window::KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept {

@@ -14,6 +14,9 @@ public:
 
     void* GetWindowHandle() const noexcept;
 
+    bool WindowShouldClose() const noexcept;
+    void PollEvents() const noexcept;
+
 private:
     static void KeyCallback(struct GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
     static void ButtonCallback(struct GLFWwindow* window, int button, int action, int mods) noexcept;
@@ -26,7 +29,7 @@ private:
         Mouse* mouse;
     };
 
-    void* _window_handle{nullptr}; // HWND
+    struct GLFWwindow* _glfw_window_ptr{};
     WindowInputContext _window_input_context{};
     Keyboard _keyboard{};
     Mouse _mouse{};

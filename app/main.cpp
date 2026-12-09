@@ -1,12 +1,13 @@
 #include <exception>
 #include <LesiEng/Core/logger.hpp>
-#include <LesiEng/Window/window.hpp>
+#include <LesiEng/App/app.hpp>
 
 int main(void) {
     Logger::SetLevel(Logger::Level::Info);
 
     try {
-        Window window{640, 480, "Lesi-Engine"};
+        App app{640, 480, "Lesi-Engine"};
+        app.Go();
     } catch (const std::exception& e) {
         Logger::Log(e.what(), Logger::Level::Error);
 		return EXIT_FAILURE;
