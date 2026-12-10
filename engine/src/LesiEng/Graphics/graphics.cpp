@@ -7,16 +7,16 @@
 
 class LesiExceptGfx final : public LesiExcept {
 public:
-    LesiExceptGfx(const std::string& msg, const std::source_location location = std::source_location::current())
-    : LesiExcept("GFX " + msg, location)
+    LesiExceptGfx(const HRESULT hr, const std::source_location location = std::source_location::current())
+    : LesiExcept("[GFX] ", location)
     {
-        _msg += "DirectX 12 call failed.";
+        _msg += ("DirectX 12 call failed with hr: " + std::to_string(hr));
     }
 };
 
-static void ThrowIfFailed(HRESULT hr, const std::source_location location = std::source_location::current()) {
+static void ThrowIfFailed(const HRESULT hr, const std::source_location location = std::source_location::current()) {
     if (FAILED(hr)) {
-        throw LesiExceptGfx("DirectX 12 call failed.", location);
+        throw LesiExceptGfx(hr, location);
     }
 }
 
@@ -33,14 +33,14 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
 
     D3D12CreateDevice(
         adapter.Get(),
-        D3D_FEATURE_LEVEL_11_0,
+        D3D_FEATURE_LEVEL_11_1,
         IID_PPV_ARGS(&device)
     );
 
-    DXGI_FORMAT mBackBufferFormat{DXGI_FORMAT_R8G8B8A8_UNORM};
+    DXGI_FORMAT back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
 
     D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS ms_quality_levels{};
-    ms_quality_levels.Format = mBackBufferFormat;
+    ms_quality_levels.Format = back_buffer_format;
     ms_quality_levels.SampleCount = 4;
     ms_quality_levels.Flags = D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE;
     ms_quality_levels.NumQualityLevels = 0;
