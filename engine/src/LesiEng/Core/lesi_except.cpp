@@ -6,7 +6,7 @@ LesiExcept::LesiExcept(
 ) : 
 _msg(
 #ifndef NDEBUG
-    "[" + std::string(location.function_name()) + "] [" + std::string(location.file_name()) + "(" + std::to_string(location.line()) + "," + std::to_string(location.column()) + ")] " + 
+    "[" + std::string(location.file_name()) + "(" + std::to_string(location.line()) + "," + std::to_string(location.column()) + ")] " + "[" + std::string(location.function_name()) + "] " + 
 #endif // !NDEBUG
     message
 ) {}

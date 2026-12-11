@@ -1,0 +1,14 @@
+#pragma once
+#include <winerror.h>
+#include <LesiEng/Core/lesi_except.hpp>
+
+#ifndef ReleaseCom
+#define ReleaseCom(x) { if(x){ x->Release(); x = 0; } }
+#endif
+
+class LesiExceptGfx final : public LesiExcept {
+public:
+    LesiExceptGfx(const HRESULT error_code, const std::source_location location = std::source_location::current());
+};
+
+void ThrowIfFailed(const HRESULT hr, const std::source_location location = std::source_location::current());
