@@ -31,10 +31,12 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter{};
     factory->EnumAdapters1(0, &adapter);
 
-    D3D12CreateDevice(
-        adapter.Get(),
-        D3D_FEATURE_LEVEL_11_1,
-        IID_PPV_ARGS(&device)
+    ThrowIfFailed(
+        D3D12CreateDevice(
+            adapter.Get(),
+            D3D_FEATURE_LEVEL_11_0,
+            IID_PPV_ARGS(&device)
+        )
     );
 
     DXGI_FORMAT back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
