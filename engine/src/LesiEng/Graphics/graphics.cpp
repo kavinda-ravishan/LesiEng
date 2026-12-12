@@ -4,9 +4,25 @@
 #include <LesiEng/Graphics/graphics.hpp>
 
 Graphics::Graphics(const int width, const int height, void* window_handle) {
-    Logger::Log("Graphics initialized");
+    Logger::Log("Graphics initializing");
 
-    CreateDXGIFactory1(IID_PPV_ARGS(&_factory));
+        UINT dxgi_factory_flags{0};
+
+#ifndef NDEBUG
+        Microsoft::WRL::ComPtr<ID3D12Debug> debug_controller;
+        if (
+            SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))
+        ) {
+            debug_controller->EnableDebugLayer();
+            dxgi_factory_flags |= DXGI_CREATE_FACTORY_DEBUG;
+
+            Logger::Log("Graphics debug layer enabled");
+        } else {
+            Logger::Log("Failed to get debug interface (failed to enable debug layer)", Logger::Level::Warn);
+        }
+#endif // !NDEBUG
+
+    CreateDXGIFactory2(dxgi_factory_flags, IID_PPV_ARGS(&_factory));
 
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter{};
     _factory->EnumAdapters1(0, &adapter);
@@ -81,7 +97,9 @@ void Graphics::LogAdapterOutputs(IDXGIAdapter* adapter) const {
         text += desc.DeviceName;
         Logger::Log(text);
 
+#ifdef LOG_OUTPUT_DISPLAY_MODES
         LogOutputDisplayModes(output, _back_buffer_format);
+#endif // LOG_OUTPUT_DISPLAY_MODES
 
         ReleaseCom(output);
 
