@@ -6,28 +6,36 @@
 Graphics::Graphics(const int width, const int height, void* window_handle) {
     Logger::Log("Graphics initialized");
 
-    Microsoft::WRL::ComPtr<ID3D12Device> device{};
-
     CreateDXGIFactory1(IID_PPV_ARGS(&_factory));
 
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter{};
     _factory->EnumAdapters1(0, &adapter);
 
-    ThrowIfFailed(
+    ThrowIfFailedGfx(
         D3D12CreateDevice(
             adapter.Get(),
-            D3D_FEATURE_LEVEL_11_0,
-            IID_PPV_ARGS(&device)
+            _feature_level,
+            IID_PPV_ARGS(&_device)
         )
     );
 
+    LogMSQualityLevels();
+    LogAdapters();
+    LogMaxSupportedFeatureLevel();
+}
+
+Graphics::~Graphics() {
+    Logger::Log("Graphics destroyed");
+}
+
+void Graphics::LogMSQualityLevels() const {
     D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS ms_quality_levels{};
     ms_quality_levels.Format = _back_buffer_format;
     ms_quality_levels.SampleCount = 4;
     ms_quality_levels.Flags = D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE;
     ms_quality_levels.NumQualityLevels = 0;
-    ThrowIfFailed(
-        device->CheckFeatureSupport(
+    ThrowIfFailedGfx(
+        _device->CheckFeatureSupport(
             D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS,
             &ms_quality_levels,
             sizeof(ms_quality_levels)
@@ -35,20 +43,14 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     );
 
     Logger::Log("Quality Levels: " + std::to_string(ms_quality_levels.NumQualityLevels));
-
-    LogAdapters();
 }
 
-Graphics::~Graphics() {
-    Logger::Log("Graphics destroyed");
-}
-
-void Graphics::LogAdapters() const {
+void Graphics::LogAdapters() const
+{
     UINT i = 0;
     IDXGIAdapter* adapter{nullptr};
     std::vector<IDXGIAdapter*> adapter_list{};
-    while(_factory->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND)
-    {
+    while(_factory->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND) {
         DXGI_ADAPTER_DESC desc;
         adapter->GetDesc(&desc);
 
@@ -62,8 +64,7 @@ void Graphics::LogAdapters() const {
         ++i;
     }
 
-    for(size_t i = 0; i < adapter_list.size(); ++i)
-    {
+    for(size_t i = 0; i < adapter_list.size(); ++i) {
         LogAdapterOutputs(adapter_list[i]);
         ReleaseCom(adapter_list[i]);
     }
@@ -72,8 +73,7 @@ void Graphics::LogAdapters() const {
 void Graphics::LogAdapterOutputs(IDXGIAdapter* adapter) const {
     UINT i = 0;
     IDXGIOutput* output = nullptr;
-    while(adapter->EnumOutputs(i, &output) != DXGI_ERROR_NOT_FOUND)
-    {
+    while(adapter->EnumOutputs(i, &output) != DXGI_ERROR_NOT_FOUND) {
         DXGI_OUTPUT_DESC desc;
         output->GetDesc(&desc);
         
@@ -99,8 +99,7 @@ void Graphics::LogOutputDisplayModes(IDXGIOutput* output, DXGI_FORMAT format) co
     std::vector<DXGI_MODE_DESC> mode_list(count);
     output->GetDisplayModeList(format, flags, &count, &mode_list[0]);
 
-    for(auto& x : mode_list)
-    {
+    for(auto& x : mode_list) {
         UINT n = x.RefreshRate.Numerator;
         UINT d = x.RefreshRate.Denominator;
         std::wstring text =
@@ -110,4 +109,34 @@ void Graphics::LogOutputDisplayModes(IDXGIOutput* output, DXGI_FORMAT format) co
 
         Logger::Log(text);
     }
+}
+
+void Graphics::LogMaxSupportedFeatureLevel() const {
+    D3D_FEATURE_LEVEL feature_levels[3] {
+        D3D_FEATURE_LEVEL_11_0,
+        D3D_FEATURE_LEVEL_10_0,
+        D3D_FEATURE_LEVEL_9_3
+    };
+
+    D3D12_FEATURE_DATA_FEATURE_LEVELS feature_levels_info{};
+    feature_levels_info.NumFeatureLevels = 3;
+    feature_levels_info.pFeatureLevelsRequested = feature_levels;
+    ThrowIfFailedGfx(
+        _device->CheckFeatureSupport(
+            D3D12_FEATURE_FEATURE_LEVELS,
+            &feature_levels_info,
+            sizeof(feature_levels_info)
+        )
+    );
+
+    auto FeatureLevelToString = [&]() {
+        switch (feature_levels_info.MaxSupportedFeatureLevel) {
+            case D3D_FEATURE_LEVEL_11_0: return "11_0";
+            case D3D_FEATURE_LEVEL_10_0: return "10_0";
+            case D3D_FEATURE_LEVEL_9_3: return "9_0";
+            default: return "Unknown";
+        }
+    };
+
+    Logger::Log("Max Supported Feature Level: " + std::string(FeatureLevelToString()));
 }

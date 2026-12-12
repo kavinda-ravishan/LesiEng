@@ -14,11 +14,15 @@ public:
     Graphics& operator=(Graphics&&) = delete;
 
 private:
+    void LogMSQualityLevels() const;
     void LogAdapters() const;
     void LogAdapterOutputs(IDXGIAdapter* adapter) const;
     void LogOutputDisplayModes(IDXGIOutput* output, DXGI_FORMAT format) const;
+    void LogMaxSupportedFeatureLevel() const;
 
 private:
+    const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
     Microsoft::WRL::ComPtr<IDXGIFactory4> _factory{};
+    Microsoft::WRL::ComPtr<ID3D12Device> _device{};
 };

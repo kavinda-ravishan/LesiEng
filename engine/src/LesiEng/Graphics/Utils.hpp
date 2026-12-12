@@ -11,4 +11,4 @@ public:
     LesiExceptGfx(const HRESULT error_code, const std::source_location location = std::source_location::current());
 };
 
-void ThrowIfFailed(const HRESULT hr, const std::source_location location = std::source_location::current());
+void ThrowIfFailedGfx(const HRESULT hr, const std::source_location location = std::source_location::current());
