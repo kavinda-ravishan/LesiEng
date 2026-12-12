@@ -9,6 +9,8 @@ if(MSVC)
     add_compile_options(/MP)
 endif()
 
+add_subdirectory(ThirdPartyLibs\\DirectX-Headers-1.621.0)
+
 # Skip building GLFW's extra targets to speed up compilation
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)

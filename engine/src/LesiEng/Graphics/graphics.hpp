@@ -1,7 +1,7 @@
 #pragma once
 #include <wrl/client.h>
-#include <dxgi1_4.h>
-#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <directx/d3d12.h>
 
 class Graphics final {
 public:

@@ -1,3 +1,4 @@
+#include <directx/d3dx12.h>
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Graphics/Utils.hpp>
@@ -32,6 +33,17 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
             adapter.Get(),
             _feature_level,
             IID_PPV_ARGS(&_device)
+        )
+    );
+
+    // create command queue
+    Microsoft::WRL::ComPtr<ID3D12CommandQueue> command_queue{};
+    D3D12_COMMAND_QUEUE_DESC queue_desc{};
+    queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+    queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+    ThrowIfFailedGfx(
+        _device->CreateCommandQueue(
+            &queue_desc, IID_PPV_ARGS(&command_queue)
         )
     );
 
