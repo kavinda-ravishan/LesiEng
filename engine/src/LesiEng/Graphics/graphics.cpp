@@ -369,7 +369,7 @@ void Graphics::LogFeatureLevelSupport() const {
         switch (feature_levels_info.MaxSupportedFeatureLevel) {
             case D3D_FEATURE_LEVEL_11_0: return "11_0";
             case D3D_FEATURE_LEVEL_10_0: return "10_0";
-            case D3D_FEATURE_LEVEL_9_3: return "9_0";
+            case D3D_FEATURE_LEVEL_9_3: return "9_3";
             default: return "Unknown";
         }
     };
