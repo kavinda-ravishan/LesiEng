@@ -1,11 +1,11 @@
 #pragma once
 #include <wrl/client.h>
-#include <dxgi1_6.h>
+#include <LesiEng/Graphics/lesi_dxgi.h>
 #include <directx/d3d12.h>
 
 class Graphics final {
 public:
-    Graphics(const int width, const int height, void* window_handle);
+    Graphics(const int client_width, const int client_height, const void* const window_handle);
     ~Graphics();
 
     Graphics(const Graphics&) = delete;
@@ -15,6 +15,7 @@ public:
 
 private:
     void CreateCommandObjects();
+    void CreateSwapChain();
 
     void LogAdapters() const;
     void LogAdapter(IDXGIAdapter* adapter) const;
@@ -23,18 +24,26 @@ private:
     void LogFeatureLevelSupport() const;
 
 private:
+    const int _client_width{};
+    const int _client_height{};
+    const void* const _window_handle{};
+
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
+
+    static const int _swap_chain_buffer_count{2};
     
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
     Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
+    Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
 
     UINT _rtv_descriptor_size{0};
 	UINT _dsv_descriptor_size{0};
 	UINT _cbv_srv_uav_descriptor_size{0};
 
-    UINT _4x_msaa_quality{0};
+    bool _4x_msaa_state{false}; // 4X MSAA enabled
+    UINT _4x_msaa_quality{0}; // quality level of 4X MSAA
 
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> _command_queue{};
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _command_list_alloc{};

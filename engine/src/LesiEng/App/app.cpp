@@ -1,13 +1,12 @@
-// #include <LesiEng/Window/window.hpp>
+#include <LesiEng/Window/window.hpp>
 // #include <LesiEng/Graphics/graphics_test.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/App/app.hpp>
 
 App::App(const int width, const int height, const char* name) {
-    // _window = std::make_unique<Window>(width, height, name);
+    _window = std::make_unique<Window>(width, height, name);
     // _graphics_test = std::make_unique<GraphicsTest>(width, height, static_cast<HWND>(_window->GetWindowHandle()));
-
-    Graphics gfx(width, height, nullptr);
+    _graphics = std::make_unique<Graphics>(width, height, static_cast<HWND>(_window->GetWindowHandle()));
 }
 
 App::~App() {}

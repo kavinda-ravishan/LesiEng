@@ -1,11 +1,23 @@
-#include <directx/d3dx12.h>
+// #include <directx/d3dx12.h>
 #include <cassert>
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Graphics/Utils.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 
-Graphics::Graphics(const int width, const int height, void* window_handle) {
+static void CALLBACK InfoQueuCallback(
+    D3D12_MESSAGE_CATEGORY category,
+    D3D12_MESSAGE_SEVERITY severity,
+    D3D12_MESSAGE_ID id,
+    LPCSTR description,
+    void* context)
+{
+    Logger::Log("[D3D12] " + std::string(description), Logger::Level::Error);
+}
+
+Graphics::Graphics(const int client_width, const int client_height, const void* const window_handle)
+    : _client_width(client_width), _client_height(client_height), _window_handle(window_handle)
+{
     Logger::Log("Graphics initializing");
 
     // ==================== Create Factory ====================
@@ -84,6 +96,45 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     LogAdapter(adapter.Get());
     LogFeatureLevelSupport();
 
+    // ==================== D3D12 Info Queue ====================
+#ifndef NDEBUG
+    Microsoft::WRL::ComPtr<ID3D12InfoQueue1> d3d12_info_queue{};
+    ThrowIfFailedGfx(
+        _device.As(&d3d12_info_queue)
+    );
+
+    DWORD cookie = 0;
+    ThrowIfFailedGfx(
+        d3d12_info_queue->RegisterMessageCallback(
+            InfoQueuCallback,
+            D3D12_MESSAGE_CALLBACK_FLAG_NONE,
+            nullptr,
+            &cookie
+        )
+    );
+
+    ThrowIfFailedGfx(
+        d3d12_info_queue->SetBreakOnSeverity(
+            D3D12_MESSAGE_SEVERITY_WARNING, 
+            TRUE
+        )
+    );
+
+    ThrowIfFailedGfx(
+        d3d12_info_queue->SetBreakOnSeverity(
+            D3D12_MESSAGE_SEVERITY_ERROR, 
+            TRUE
+        )
+    );
+
+    ThrowIfFailedGfx(
+        d3d12_info_queue->SetBreakOnSeverity(
+            D3D12_MESSAGE_SEVERITY_CORRUPTION, 
+            TRUE
+        )
+    );
+#endif // !NDEBUG
+
     // ==================== Create Fence ====================
     _device->CreateFence(
         0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&_fence)
@@ -111,10 +162,13 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     );
 
     _4x_msaa_quality = ms_quality_levels.NumQualityLevels;
+    Logger::Log("4x MSAA quality levels: " + std::to_string(_4x_msaa_quality));
     assert(_4x_msaa_quality > 0 && "Unexpected MSAA quality level.");
 
     // ==================== Create Command Objects ====================
     CreateCommandObjects();
+    // ==================== Create Swap Chain ====================
+    CreateSwapChain();
 }
 
 Graphics::~Graphics() {
@@ -153,6 +207,37 @@ void Graphics::CreateCommandObjects() {
     // refer to the command list we will Reset it, and it needs to be 
     // closed before calling Reset.
     _command_list->Close();
+}
+
+void Graphics::CreateSwapChain() {
+    // Release the previous swapchain we will be recreating.
+    _swap_chain.Reset();
+
+    DXGI_SWAP_CHAIN_DESC sd{};
+    sd.BufferDesc.Width = _client_width;
+    sd.BufferDesc.Height = _client_height;
+    sd.BufferDesc.RefreshRate.Numerator = 0;
+    sd.BufferDesc.RefreshRate.Denominator = 0;
+    sd.BufferDesc.Format = _back_buffer_format;
+    sd.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
+    sd.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
+    sd.SampleDesc.Count = _4x_msaa_state ? 4 : 1;
+    sd.SampleDesc.Quality = _4x_msaa_state ? (_4x_msaa_quality - 1) : 0;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.BufferCount = _swap_chain_buffer_count;
+    sd.OutputWindow = static_cast<HWND>(const_cast<void*>(_window_handle));
+    sd.Windowed = true;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    
+    // Note: Swap chain uses queue to perform flush.
+    ThrowIfFailedGfx(
+        _factory->CreateSwapChain(
+            _command_queue.Get(),
+            &sd, 
+            _swap_chain.GetAddressOf()
+        )
+    );
 }
 
 void Graphics::LogAdapters() const

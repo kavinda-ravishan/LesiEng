@@ -31,6 +31,7 @@ find_package(OpenGL REQUIRED)
 target_link_libraries(${LESI_ENG_LIB_TARGET} PRIVATE 
     Microsoft::DirectX-Headers
     dxgi
+    dxguid
     d3d12
     glfw
 )
