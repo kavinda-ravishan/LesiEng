@@ -18,6 +18,9 @@ private:
     void CreateSwapChain();
     void CreateRtvAndDsvDescriptorHeaps();
 
+    D3D12_CPU_DESCRIPTOR_HANDLE CurrentBackBufferView() const;
+    D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView() const;
+    
     void LogAdapters() const;
     void LogAdapter(IDXGIAdapter* adapter) const;
     void LogAdapterOutputs(IDXGIAdapter* adapter) const;

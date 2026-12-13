@@ -1,4 +1,4 @@
-// #include <directx/d3dx12.h>
+#include <directx/d3dx12.h>
 #include <cassert>
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
@@ -264,6 +264,19 @@ void Graphics::CreateRtvAndDsvDescriptorHeaps() {
         _device->CreateDescriptorHeap(
         &dsv_heap_desc, IID_PPV_ARGS(_dsv_heap.GetAddressOf()))
     );
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE Graphics::CurrentBackBufferView() const {
+    // CD3DX12 constructor to offset to the RTV of the current back buffer.
+    return CD3DX12_CPU_DESCRIPTOR_HANDLE(
+        _rtv_heap->GetCPUDescriptorHandleForHeapStart(), // handle start
+        _curr_back_buffer, // index to offset
+        _rtv_descriptor_size // byte size of descriptor
+    ); 
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE Graphics::DepthStencilView() const {
+    return _dsv_heap->GetCPUDescriptorHandleForHeapStart();
 }
 
 void Graphics::LogAdapters() const
