@@ -40,17 +40,17 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
     Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
 
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _rtv_heap{};
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _dsv_heap{};
-
-    UINT _rtv_descriptor_size{0};
-	UINT _dsv_descriptor_size{0};
-	UINT _cbv_srv_uav_descriptor_size{0};
-
     bool _4x_msaa_state{false}; // 4X MSAA enabled
     UINT _4x_msaa_quality{0}; // quality level of 4X MSAA
 
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> _command_queue{};
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _command_list_alloc{};
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _command_list{};
+
+    UINT _rtv_descriptor_size{0};
+	UINT _dsv_descriptor_size{0};
+	UINT _cbv_srv_uav_descriptor_size{0};
+
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _rtv_heap{};
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _dsv_heap{};
 };
