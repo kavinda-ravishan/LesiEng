@@ -169,6 +169,10 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     CreateCommandObjects();
     // ==================== Create Swap Chain ====================
     CreateSwapChain();
+    // Disable DXGI Alt+Enter (conflicts with GLFW)
+    // ThrowIfFailedGfx(_factory->MakeWindowAssociation(static_cast<HWND>(const_cast<void*>(window_handle)), DXGI_MWA_NO_ALT_ENTER));
+    // ==================== Create RTV And DSV Descriptor Heaps ====================
+    CreateRtvAndDsvDescriptorHeaps();
 }
 
 Graphics::~Graphics() {
@@ -237,6 +241,28 @@ void Graphics::CreateSwapChain() {
             &sd, 
             _swap_chain.GetAddressOf()
         )
+    );
+}
+
+void Graphics::CreateRtvAndDsvDescriptorHeaps() {
+     D3D12_DESCRIPTOR_HEAP_DESC rtv_heap_desc;
+    rtv_heap_desc.NumDescriptors = _swap_chain_buffer_count;
+    rtv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    rtv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+    rtv_heap_desc.NodeMask = 0;
+    ThrowIfFailedGfx(
+        _device->CreateDescriptorHeap(
+        &rtv_heap_desc, IID_PPV_ARGS(_rtv_heap.GetAddressOf()))
+    );
+
+    D3D12_DESCRIPTOR_HEAP_DESC dsv_heap_desc;
+    dsv_heap_desc.NumDescriptors = 1;
+    dsv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    dsv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+    dsv_heap_desc.NodeMask = 0;
+    ThrowIfFailedGfx(
+        _device->CreateDescriptorHeap(
+        &dsv_heap_desc, IID_PPV_ARGS(_dsv_heap.GetAddressOf()))
     );
 }
 

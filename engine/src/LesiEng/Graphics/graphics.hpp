@@ -16,6 +16,7 @@ public:
 private:
     void CreateCommandObjects();
     void CreateSwapChain();
+    void CreateRtvAndDsvDescriptorHeaps();
 
     void LogAdapters() const;
     void LogAdapter(IDXGIAdapter* adapter) const;
@@ -32,11 +33,15 @@ private:
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
 
     static const int _swap_chain_buffer_count{2};
+    int _curr_back_buffer{0};
     
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
     Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
     Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
+
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _rtv_heap{};
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _dsv_heap{};
 
     UINT _rtv_descriptor_size{0};
 	UINT _dsv_descriptor_size{0};
