@@ -22,34 +22,77 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
             Logger::Log("Failed to get debug interface (failed to enable debug layer)", Logger::Level::Warn);
         }
 #endif // !NDEBUG
+    
+    ThrowIfFailedGfx(
+        CreateDXGIFactory2(dxgi_factory_flags, IID_PPV_ARGS(&_factory))
+    );
 
-    CreateDXGIFactory2(dxgi_factory_flags, IID_PPV_ARGS(&_factory));
+#if FALSE
+    LogAdapters();
+#endif
 
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter{};
-    _factory->EnumAdapters1(0, &adapter);
+    {
+        Microsoft::WRL::ComPtr<IDXGIAdapter1> candidate_adapter{};
+        for (UINT i = 0;
+            _factory->EnumAdapterByGpuPreference(
+                i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&candidate_adapter)
+            ) 
+            != DXGI_ERROR_NOT_FOUND; ++i)
+        {
+            DXGI_ADAPTER_DESC1 desc{};
+            candidate_adapter->GetDesc1(&desc);
+            if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
 
-    ThrowIfFailedGfx(
-        D3D12CreateDevice(
-            adapter.Get(),
-            _feature_level,
-            IID_PPV_ARGS(&_device)
-        )
-    );
+            if (SUCCEEDED(D3D12CreateDevice(
+                    candidate_adapter.Get(),
+                    _feature_level,
+                    __uuidof(ID3D12Device),
+                    nullptr)))
+            {
+                adapter = candidate_adapter;
+                break;
+            }
+    
+        }
+    }
+
+    if(adapter) {
+        Logger::Log("Using hardware adapter");
+        ThrowIfFailedGfx(
+            D3D12CreateDevice(
+                adapter.Get(),
+                _feature_level,
+                IID_PPV_ARGS(&_device)
+            )
+        );
+    } else {
+        Logger::Log("Failed to create hardware adapter falling back to WARP", Logger::Level::Warn);
+        ThrowIfFailedGfx(_factory->EnumWarpAdapter(IID_PPV_ARGS(&adapter)));
+        ThrowIfFailedGfx(
+            D3D12CreateDevice(
+                adapter.Get(),
+                _feature_level,
+                IID_PPV_ARGS(&_device)
+            )
+        );
+    }
+
+    LogAdapter(adapter.Get());
+    LogFeatureLevelSupport();
 
     // create command queue
-    Microsoft::WRL::ComPtr<ID3D12CommandQueue> command_queue{};
-    D3D12_COMMAND_QUEUE_DESC queue_desc{};
-    queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-    queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-    ThrowIfFailedGfx(
-        _device->CreateCommandQueue(
-            &queue_desc, IID_PPV_ARGS(&command_queue)
-        )
-    );
+    // Microsoft::WRL::ComPtr<ID3D12CommandQueue> command_queue{};
+    // D3D12_COMMAND_QUEUE_DESC queue_desc{};
+    // queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+    // queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+    // ThrowIfFailedGfx(
+    //     _device->CreateCommandQueue(
+    //         &queue_desc, IID_PPV_ARGS(&command_queue)
+    //     )
+    // );
 
     LogMSQualityLevels();
-    LogAdapters();
-    LogMaxSupportedFeatureLevel();
 }
 
 Graphics::~Graphics() {
@@ -79,16 +122,8 @@ void Graphics::LogAdapters() const
     IDXGIAdapter* adapter{nullptr};
     std::vector<IDXGIAdapter*> adapter_list{};
     while(_factory->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND) {
-        DXGI_ADAPTER_DESC desc;
-        adapter->GetDesc(&desc);
-
-        std::wstring text = L"***Adapter: ";
-        text += desc.Description;
-
-        Logger::Log(text);
-
+        LogAdapter(adapter);
         adapter_list.push_back(adapter);
-        
         ++i;
     }
 
@@ -96,6 +131,16 @@ void Graphics::LogAdapters() const
         LogAdapterOutputs(adapter_list[i]);
         ReleaseCom(adapter_list[i]);
     }
+}
+
+void Graphics::LogAdapter(IDXGIAdapter *adapter) const {
+        DXGI_ADAPTER_DESC desc;
+        adapter->GetDesc(&desc);
+
+        std::wstring text = L"***Adapter: ";
+        text += desc.Description;
+
+        Logger::Log(text);
 }
 
 void Graphics::LogAdapterOutputs(IDXGIAdapter* adapter) const {
@@ -109,9 +154,7 @@ void Graphics::LogAdapterOutputs(IDXGIAdapter* adapter) const {
         text += desc.DeviceName;
         Logger::Log(text);
 
-#ifdef LOG_OUTPUT_DISPLAY_MODES
         LogOutputDisplayModes(output, _back_buffer_format);
-#endif // LOG_OUTPUT_DISPLAY_MODES
 
         ReleaseCom(output);
 
@@ -141,15 +184,15 @@ void Graphics::LogOutputDisplayModes(IDXGIOutput* output, DXGI_FORMAT format) co
     }
 }
 
-void Graphics::LogMaxSupportedFeatureLevel() const {
-    D3D_FEATURE_LEVEL feature_levels[3] {
+void Graphics::LogFeatureLevelSupport() const {
+    D3D_FEATURE_LEVEL feature_levels[] {
         D3D_FEATURE_LEVEL_11_0,
         D3D_FEATURE_LEVEL_10_0,
         D3D_FEATURE_LEVEL_9_3
     };
 
     D3D12_FEATURE_DATA_FEATURE_LEVELS feature_levels_info{};
-    feature_levels_info.NumFeatureLevels = 3;
+    feature_levels_info.NumFeatureLevels = std::size(feature_levels);
     feature_levels_info.pFeatureLevelsRequested = feature_levels;
     ThrowIfFailedGfx(
         _device->CheckFeatureSupport(
@@ -168,5 +211,5 @@ void Graphics::LogMaxSupportedFeatureLevel() const {
         }
     };
 
-    Logger::Log("Max Supported Feature Level: " + std::string(FeatureLevelToString()));
+    Logger::Log("Feature Level Support: " + std::string(FeatureLevelToString()));
 }
