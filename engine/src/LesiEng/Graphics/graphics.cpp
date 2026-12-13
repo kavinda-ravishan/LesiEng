@@ -7,20 +7,21 @@
 Graphics::Graphics(const int width, const int height, void* window_handle) {
     Logger::Log("Graphics initializing");
 
-        UINT dxgi_factory_flags{0};
+    // ==================== Create Factory ====================
+    UINT dxgi_factory_flags{0};
 
 #ifndef NDEBUG
-        Microsoft::WRL::ComPtr<ID3D12Debug> debug_controller;
-        if (
-            SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))
-        ) {
-            debug_controller->EnableDebugLayer();
-            dxgi_factory_flags |= DXGI_CREATE_FACTORY_DEBUG;
+    Microsoft::WRL::ComPtr<ID3D12Debug> debug_controller;
+    if (
+        SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))
+    ) {
+        debug_controller->EnableDebugLayer();
+        dxgi_factory_flags |= DXGI_CREATE_FACTORY_DEBUG;
 
-            Logger::Log("Graphics debug layer enabled");
-        } else {
-            Logger::Log("Failed to get debug interface (failed to enable debug layer)", Logger::Level::Warn);
-        }
+        Logger::Log("Graphics debug layer enabled");
+    } else {
+        Logger::Log("Failed to get debug interface (failed to enable debug layer)", Logger::Level::Warn);
+    }
 #endif // !NDEBUG
     
     ThrowIfFailedGfx(
@@ -31,6 +32,7 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     LogAdapters();
 #endif
 
+    // ==================== Create Device ====================
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter{};
     {
         Microsoft::WRL::ComPtr<IDXGIAdapter1> candidate_adapter{};
@@ -81,7 +83,7 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     LogAdapter(adapter.Get());
     LogFeatureLevelSupport();
 
-    // create command queue
+    // ==================== Create command queue ====================
     // Microsoft::WRL::ComPtr<ID3D12CommandQueue> command_queue{};
     // D3D12_COMMAND_QUEUE_DESC queue_desc{};
     // queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
