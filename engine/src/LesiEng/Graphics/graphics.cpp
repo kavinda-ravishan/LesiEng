@@ -1,4 +1,5 @@
 #include <directx/d3dx12.h>
+#include <cassert>
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Graphics/Utils.hpp>
@@ -83,25 +84,19 @@ Graphics::Graphics(const int width, const int height, void* window_handle) {
     LogAdapter(adapter.Get());
     LogFeatureLevelSupport();
 
-    // ==================== Create command queue ====================
-    // Microsoft::WRL::ComPtr<ID3D12CommandQueue> command_queue{};
-    // D3D12_COMMAND_QUEUE_DESC queue_desc{};
-    // queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-    // queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-    // ThrowIfFailedGfx(
-    //     _device->CreateCommandQueue(
-    //         &queue_desc, IID_PPV_ARGS(&command_queue)
-    //     )
-    // );
+    // ==================== Create Fence ====================
+    _device->CreateFence(
+        0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&_fence)
+    );
 
-    LogMSQualityLevels();
-}
+    _rtv_descriptor_size = _device->GetDescriptorHandleIncrementSize(
+    D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    _dsv_descriptor_size = _device->GetDescriptorHandleIncrementSize(
+    D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+    _cbv_srv_uav_descriptor_size = _device->GetDescriptorHandleIncrementSize(
+    D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-Graphics::~Graphics() {
-    Logger::Log("Graphics destroyed");
-}
-
-void Graphics::LogMSQualityLevels() const {
+    // ==================== Check 4X MSAA Quality Support ====================
     D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS ms_quality_levels{};
     ms_quality_levels.Format = _back_buffer_format;
     ms_quality_levels.SampleCount = 4;
@@ -115,7 +110,49 @@ void Graphics::LogMSQualityLevels() const {
         )
     );
 
-    Logger::Log("Quality Levels: " + std::to_string(ms_quality_levels.NumQualityLevels));
+    _4x_msaa_quality = ms_quality_levels.NumQualityLevels;
+    assert(_4x_msaa_quality > 0 && "Unexpected MSAA quality level.");
+
+    // ==================== Create Command Objects ====================
+    CreateCommandObjects();
+}
+
+Graphics::~Graphics() {
+    Logger::Log("Graphics destroyed");
+}
+
+void Graphics::CreateCommandObjects() {
+    const auto command_list_type{D3D12_COMMAND_LIST_TYPE_DIRECT};
+
+    D3D12_COMMAND_QUEUE_DESC queue_desc{};
+    queue_desc.Type = command_list_type;
+    queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+    ThrowIfFailedGfx(
+        _device->CreateCommandQueue(
+            &queue_desc, IID_PPV_ARGS(&_command_queue)
+        )
+    );
+
+    ThrowIfFailedGfx(
+        _device->CreateCommandAllocator(
+            command_list_type, IID_PPV_ARGS(&_command_list_alloc)
+        )
+    );
+
+    ThrowIfFailedGfx(
+        _device->CreateCommandList(
+            0, 
+            command_list_type, 
+            _command_list_alloc.Get(), 
+            nullptr, // Initial PipelineStateObject
+            IID_PPV_ARGS(&_command_list)
+        )
+    );
+
+    // Start off in a closed state. This is because the first time we 
+    // refer to the command list we will Reset it, and it needs to be 
+    // closed before calling Reset.
+    _command_list->Close();
 }
 
 void Graphics::LogAdapters() const

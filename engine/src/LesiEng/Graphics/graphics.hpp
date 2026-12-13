@@ -14,7 +14,8 @@ public:
     Graphics& operator=(Graphics&&) = delete;
 
 private:
-    void LogMSQualityLevels() const;
+    void CreateCommandObjects();
+
     void LogAdapters() const;
     void LogAdapter(IDXGIAdapter* adapter) const;
     void LogAdapterOutputs(IDXGIAdapter* adapter) const;
@@ -24,6 +25,18 @@ private:
 private:
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
+    
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
+    Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
+
+    UINT _rtv_descriptor_size{0};
+	UINT _dsv_descriptor_size{0};
+	UINT _cbv_srv_uav_descriptor_size{0};
+
+    UINT _4x_msaa_quality{0};
+
+    Microsoft::WRL::ComPtr<ID3D12CommandQueue> _command_queue{};
+    Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _command_list_alloc{};
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _command_list{};
 };
