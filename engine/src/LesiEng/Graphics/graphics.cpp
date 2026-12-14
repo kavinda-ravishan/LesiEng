@@ -12,7 +12,24 @@ static void CALLBACK InfoQueuCallback(
     LPCSTR description,
     void* context)
 {
-    Logger::Log("[D3D12] " + std::string(description), Logger::Level::Error);
+    Logger::Level log_level;
+    switch (severity)
+    {
+    case D3D12_MESSAGE_SEVERITY_CORRUPTION:
+    case D3D12_MESSAGE_SEVERITY_ERROR:
+        log_level = Logger::Level::Error;
+        break;
+    case D3D12_MESSAGE_SEVERITY_WARNING:
+        log_level = Logger::Level::Warn;
+        break;
+    case D3D12_MESSAGE_SEVERITY_INFO:
+    case D3D12_MESSAGE_SEVERITY_MESSAGE:
+    default:
+        log_level = Logger::Level::Info;
+        break;
+    }
+
+    Logger::Log("[D3D12] " + std::string(description), log_level);
 }
 
 Graphics::Graphics(const int client_width, const int client_height, const void* const window_handle)
@@ -173,6 +190,16 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     // ThrowIfFailedGfx(_factory->MakeWindowAssociation(static_cast<HWND>(const_cast<void*>(window_handle)), DXGI_MWA_NO_ALT_ENTER));
     // ==================== Create RTV And DSV Descriptor Heaps ====================
     CreateRtvAndDsvDescriptorHeaps();
+
+    // ==================== Create Render Target View ====================
+    CD3DX12_CPU_DESCRIPTOR_HANDLE rtv_heap_handle{_rtv_heap->GetCPUDescriptorHandleForHeapStart()};
+	for (UINT i = 0; i < _swap_chain_buffer_count; i++) {
+		ThrowIfFailedGfx(
+            _swap_chain->GetBuffer(i, IID_PPV_ARGS(&_swap_chain_buffer[i]))
+        );
+		_device->CreateRenderTargetView(_swap_chain_buffer[i].Get(), nullptr, rtv_heap_handle);
+		rtv_heap_handle.Offset(1, _rtv_descriptor_size);
+	}
 }
 
 Graphics::~Graphics() {

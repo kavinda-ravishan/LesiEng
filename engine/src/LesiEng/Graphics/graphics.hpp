@@ -37,6 +37,8 @@ private:
 
     static const int _swap_chain_buffer_count{2};
     int _curr_back_buffer{0};
+    Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count];
+    Microsoft::WRL::ComPtr<ID3D12Resource> _depth_stencil_buffer;
     
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};

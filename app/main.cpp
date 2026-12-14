@@ -6,7 +6,7 @@ int main(void) {
     Logger::SetLevel(Logger::Level::Info);
 
     try {
-        App app{640, 480, "Lesi-Engine"};
+        App app{1280, 720, "Lesi-Engine"};
         app.Go();
     } catch (const std::exception& e) {
         Logger::Log(e.what(), Logger::Level::Error);

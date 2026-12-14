@@ -37,9 +37,32 @@ static const std::string GetDXGIErrorMessages() {
                 DXGI_DEBUG_ALL,
                 i,
                 msg,
-                &length);
+                &length
+            );
 
-            dxgi_error += "\n[DXGI] " + std::string(msg->pDescription);
+            std::string severity{};
+            switch (msg->Severity) {
+            case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION:
+                severity = "Corruption";
+                break;
+            case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR:
+                severity = "Error";
+                break;
+            case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING:
+                severity = "Warning";
+                break;
+            case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO:
+                severity = "Info";
+                break;
+            case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE:
+                severity = "Message";
+                break;
+            default:
+                severity = "Unknown";
+                break;
+            }
+
+            dxgi_error += "\n[DXGI-" + severity + "] " + std::string(msg->pDescription);
         }
 
         dxgi_info_queue->ClearStoredMessages(DXGI_DEBUG_ALL);
