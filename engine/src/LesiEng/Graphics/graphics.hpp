@@ -13,6 +13,8 @@ public:
     Graphics& operator=(const Graphics&) = delete;
     Graphics& operator=(Graphics&&) = delete;
 
+    void ClearAndPresent(float r, float g, float b, float a = 1.0f);
+
 private:
     void CreateCommandObjects();
     void CreateSwapChain();
@@ -34,11 +36,12 @@ private:
 
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
+    const DXGI_FORMAT _depth_stencil_format{DXGI_FORMAT_D24_UNORM_S8_UINT};
 
     static const int _swap_chain_buffer_count{2};
     int _curr_back_buffer{0};
-    Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count];
-    Microsoft::WRL::ComPtr<ID3D12Resource> _depth_stencil_buffer;
+    Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count]{};
+    Microsoft::WRL::ComPtr<ID3D12Resource> _depth_stencil_buffer{};
     
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};

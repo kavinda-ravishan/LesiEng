@@ -157,6 +157,7 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
         0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&_fence)
     );
 
+    // ==================== Get Descriptor Sizes ====================
     _rtv_descriptor_size = _device->GetDescriptorHandleIncrementSize(
     D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     _dsv_descriptor_size = _device->GetDescriptorHandleIncrementSize(
@@ -184,10 +185,12 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
 
     // ==================== Create Command Objects ====================
     CreateCommandObjects();
+    
     // ==================== Create Swap Chain ====================
     CreateSwapChain();
     // Disable DXGI Alt+Enter (conflicts with GLFW)
     // ThrowIfFailedGfx(_factory->MakeWindowAssociation(static_cast<HWND>(const_cast<void*>(window_handle)), DXGI_MWA_NO_ALT_ENTER));
+    
     // ==================== Create RTV And DSV Descriptor Heaps ====================
     CreateRtvAndDsvDescriptorHeaps();
 
@@ -200,13 +203,67 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
 		_device->CreateRenderTargetView(_swap_chain_buffer[i].Get(), nullptr, rtv_heap_handle);
 		rtv_heap_handle.Offset(1, _rtv_descriptor_size);
 	}
+
+    // ==================== Create the depth/stencil buffer and view ====================
+    D3D12_RESOURCE_DESC depth_stencil_desc{};
+    depth_stencil_desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    depth_stencil_desc.Alignment = 0;
+    depth_stencil_desc.Width = client_width;
+    depth_stencil_desc.Height = client_height;
+    depth_stencil_desc.DepthOrArraySize = 1;
+    depth_stencil_desc.MipLevels = 1;
+    depth_stencil_desc.Format = _depth_stencil_format;
+    depth_stencil_desc.SampleDesc.Count = _4x_msaa_state ? 4 : 1;
+    depth_stencil_desc.SampleDesc.Quality = _4x_msaa_state ? (_4x_msaa_quality - 1) : 0;
+    depth_stencil_desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+    depth_stencil_desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+    D3D12_CLEAR_VALUE opt_clear{};
+    opt_clear.Format = _depth_stencil_format;
+    opt_clear.DepthStencil.Depth = 1.0f;
+    opt_clear.DepthStencil.Stencil = 0;
+    
+    const auto heap_props = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
+    ThrowIfFailedGfx(
+        _device->CreateCommittedResource(
+            &heap_props,
+            D3D12_HEAP_FLAG_NONE,
+            &depth_stencil_desc,
+            D3D12_RESOURCE_STATE_COMMON,
+            &opt_clear,
+            IID_PPV_ARGS(&_depth_stencil_buffer)
+        )
+    );
+
+    // Create descriptor to mip level 0 of entire resource using the
+    // format of the resource.
+    _device->CreateDepthStencilView(
+        _depth_stencil_buffer.Get(),
+        nullptr, 
+        DepthStencilView()
+    );
 }
 
 Graphics::~Graphics() {
     Logger::Log("Graphics destroyed");
 }
 
-void Graphics::CreateCommandObjects() {
+void Graphics::ClearAndPresent(float r, float g, float b, float a) {
+    // Transition the resource from its initial state to be used as a depth buffer.
+    const auto barriers = 
+    CD3DX12_RESOURCE_BARRIER::Transition(
+        _depth_stencil_buffer.Get(),
+        D3D12_RESOURCE_STATE_COMMON,
+        D3D12_RESOURCE_STATE_DEPTH_WRITE
+    );
+    _command_list->ResourceBarrier(
+        1, 
+        &barriers
+    );
+}
+
+void Graphics::CreateCommandObjects()
+{
     const auto command_list_type{D3D12_COMMAND_LIST_TYPE_DIRECT};
 
     D3D12_COMMAND_QUEUE_DESC queue_desc{};
@@ -247,8 +304,8 @@ void Graphics::CreateSwapChain() {
     DXGI_SWAP_CHAIN_DESC sd{};
     sd.BufferDesc.Width = _client_width;
     sd.BufferDesc.Height = _client_height;
-    sd.BufferDesc.RefreshRate.Numerator = 0;
-    sd.BufferDesc.RefreshRate.Denominator = 0;
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
     sd.BufferDesc.Format = _back_buffer_format;
     sd.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
     sd.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
@@ -279,7 +336,7 @@ void Graphics::CreateRtvAndDsvDescriptorHeaps() {
     rtv_heap_desc.NodeMask = 0;
     ThrowIfFailedGfx(
         _device->CreateDescriptorHeap(
-        &rtv_heap_desc, IID_PPV_ARGS(_rtv_heap.GetAddressOf()))
+        &rtv_heap_desc, IID_PPV_ARGS(&_rtv_heap))
     );
 
     D3D12_DESCRIPTOR_HEAP_DESC dsv_heap_desc;
@@ -289,7 +346,7 @@ void Graphics::CreateRtvAndDsvDescriptorHeaps() {
     dsv_heap_desc.NodeMask = 0;
     ThrowIfFailedGfx(
         _device->CreateDescriptorHeap(
-        &dsv_heap_desc, IID_PPV_ARGS(_dsv_heap.GetAddressOf()))
+        &dsv_heap_desc, IID_PPV_ARGS(&_dsv_heap))
     );
 }
 
