@@ -16,10 +16,14 @@ public:
     void ClearAndPresent(float r, float g, float b, float a = 1.0f);
 
 private:
+    void OnResize(); 
+	void FlushCommandQueue();
+
     void CreateCommandObjects();
     void CreateSwapChain();
     void CreateRtvAndDsvDescriptorHeaps();
 
+    ID3D12Resource* CurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE CurrentBackBufferView() const;
     D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView() const;
     
@@ -43,10 +47,15 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count]{};
     Microsoft::WRL::ComPtr<ID3D12Resource> _depth_stencil_buffer{};
     
+    D3D12_VIEWPORT _screen_viewport{};
+    D3D12_RECT _scissor_rect{};
+
     Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
-    Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
     Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
+
+    Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
+    UINT64 _current_fence{0};
 
     bool _4x_msaa_state{false}; // 4X MSAA enabled
     UINT _4x_msaa_quality{0}; // quality level of 4X MSAA

@@ -194,6 +194,101 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     // ==================== Create RTV And DSV Descriptor Heaps ====================
     CreateRtvAndDsvDescriptorHeaps();
 
+    // ==================== Rest of the initializations ====================
+    OnResize();
+}
+
+Graphics::~Graphics() {
+    if(_device != nullptr) FlushCommandQueue();
+    Logger::Log("Graphics destroyed");
+}
+
+void Graphics::ClearAndPresent(float r, float g, float b, float a) {
+    // Reuse the memory associated with command recording.
+    // We can only reset when the associated command lists have finished execution on the GPU.
+	ThrowIfFailedGfx(_command_list_alloc->Reset());
+
+	// A command list can be reset after it has been added to the command queue via ExecuteCommandList.
+    // Reusing the command list reuses memory.
+    ThrowIfFailedGfx(_command_list->Reset(_command_list_alloc.Get(), nullptr));
+
+	// Indicate a state transition on the resource usage.
+    const auto barrier_p2rt = CD3DX12_RESOURCE_BARRIER::Transition(
+        CurrentBackBuffer(),
+		D3D12_RESOURCE_STATE_PRESENT, 
+        D3D12_RESOURCE_STATE_RENDER_TARGET
+    );
+	_command_list->ResourceBarrier(1, &barrier_p2rt);
+
+    // Set the viewport and scissor rect.  This needs to be reset whenever the command list is reset.
+    _command_list->RSSetViewports(1, &_screen_viewport);
+    _command_list->RSSetScissorRects(1, &_scissor_rect);
+
+    // Specify the buffers we are going to render to.
+    const auto render_target_descriptor = CurrentBackBufferView();
+    const auto depth_stencil_descriptor = DepthStencilView();
+	_command_list->OMSetRenderTargets(1, &render_target_descriptor, true, &depth_stencil_descriptor);
+
+    // Clear the back buffer and depth buffer.
+    const float clear_color[] = { r, g, b, a };
+	_command_list->ClearRenderTargetView(CurrentBackBufferView(), clear_color, 0, nullptr);
+	_command_list->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
+	
+    // Indicate a state transition on the resource usage.
+    const auto barrier_rt2p = CD3DX12_RESOURCE_BARRIER::Transition(
+        CurrentBackBuffer(),
+		D3D12_RESOURCE_STATE_RENDER_TARGET, 
+        D3D12_RESOURCE_STATE_PRESENT
+    );
+	_command_list->ResourceBarrier(1, &barrier_rt2p);
+
+    // Done recording commands.
+	ThrowIfFailedGfx(_command_list->Close());
+ 
+    // Add the command list to the queue for execution.
+	ID3D12CommandList* cmdsLists[] = { _command_list.Get() };
+	_command_queue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
+	
+	// swap the back and front buffers
+	ThrowIfFailedGfx(_swap_chain->Present(0, 0));
+	_curr_back_buffer = (_curr_back_buffer + 1) % _swap_chain_buffer_count;
+
+	// Wait until frame commands are complete.  This waiting is inefficient and is
+	// done for simplicity.  Later we will show how to organize our rendering code
+	// so we do not have to wait per frame.
+	FlushCommandQueue();
+}
+
+void Graphics::OnResize() {
+	assert(_device);
+	assert(_swap_chain);
+    assert(_command_list_alloc);
+
+	// Flush before changing any resources.
+	FlushCommandQueue();
+
+    ThrowIfFailedGfx(
+        _command_list->Reset(_command_list_alloc.Get(), nullptr)
+    );
+
+	// Release the previous resources we will be recreating.
+	for (int i = 0; i < _swap_chain_buffer_count; ++i) {
+		_swap_chain_buffer[i].Reset();
+    }
+    _depth_stencil_buffer.Reset();
+	
+	// Resize the swap chain.
+    ThrowIfFailedGfx(
+        _swap_chain->ResizeBuffers(
+            _swap_chain_buffer_count, 
+            _client_width, _client_height, 
+            _back_buffer_format, 
+            DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
+        )
+    );
+
+	_curr_back_buffer = 0;
+
     // ==================== Create Render Target View ====================
     CD3DX12_CPU_DESCRIPTOR_HANDLE rtv_heap_handle{_rtv_heap->GetCPUDescriptorHandleForHeapStart()};
 	for (UINT i = 0; i < _swap_chain_buffer_count; i++) {
@@ -208,11 +303,11 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     D3D12_RESOURCE_DESC depth_stencil_desc{};
     depth_stencil_desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
     depth_stencil_desc.Alignment = 0;
-    depth_stencil_desc.Width = client_width;
-    depth_stencil_desc.Height = client_height;
+    depth_stencil_desc.Width = _client_width;
+    depth_stencil_desc.Height = _client_height;
     depth_stencil_desc.DepthOrArraySize = 1;
     depth_stencil_desc.MipLevels = 1;
-    depth_stencil_desc.Format = _depth_stencil_format;
+    depth_stencil_desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
     depth_stencil_desc.SampleDesc.Count = _4x_msaa_state ? 4 : 1;
     depth_stencil_desc.SampleDesc.Quality = _4x_msaa_state ? (_4x_msaa_quality - 1) : 0;
     depth_stencil_desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -235,22 +330,20 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
         )
     );
 
-    // Create descriptor to mip level 0 of entire resource using the
-    // format of the resource.
+    // Create descriptor to mip level 0 of entire resource using the format of the resource.
+    D3D12_DEPTH_STENCIL_VIEW_DESC dsv_desc{};
+	dsv_desc.Flags = D3D12_DSV_FLAG_NONE;
+	dsv_desc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+	dsv_desc.Format = _depth_stencil_format;
+	dsv_desc.Texture2D.MipSlice = 0;
     _device->CreateDepthStencilView(
         _depth_stencil_buffer.Get(),
-        nullptr, 
+        &dsv_desc, 
         DepthStencilView()
     );
-}
-
-Graphics::~Graphics() {
-    Logger::Log("Graphics destroyed");
-}
-
-void Graphics::ClearAndPresent(float r, float g, float b, float a) {
+    
     // Transition the resource from its initial state to be used as a depth buffer.
-    const auto barriers = 
+    const auto barrier_common2epth = 
     CD3DX12_RESOURCE_BARRIER::Transition(
         _depth_stencil_buffer.Get(),
         D3D12_RESOURCE_STATE_COMMON,
@@ -258,8 +351,67 @@ void Graphics::ClearAndPresent(float r, float g, float b, float a) {
     );
     _command_list->ResourceBarrier(
         1, 
-        &barriers
+        &barrier_common2epth
     );
+
+    // ==================== Execute the resize commands ====================
+    ThrowIfFailedGfx(
+        _command_list->Close()
+    );
+    
+    ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
+    _command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
+
+	// Wait until resize is complete.
+	FlushCommandQueue();
+
+    // Update the viewport transform to cover the client area.
+	_screen_viewport.TopLeftX = 0;
+	_screen_viewport.TopLeftY = 0;
+	_screen_viewport.Width    = static_cast<float>(_client_width);
+	_screen_viewport.Height   = static_cast<float>(_client_height);
+	_screen_viewport.MinDepth = 0.0f;
+	_screen_viewport.MaxDepth = 1.0f;
+
+    _scissor_rect = {0, 0, _client_width, _client_height};
+}
+
+void Graphics::FlushCommandQueue() {
+    // Advance the fence value to mark commands up to this fence point.
+    _current_fence++;
+
+    // Add an instruction to the command queue to set a new fence point.  Because we 
+	// are on the GPU timeline, the new fence point won't be set until the GPU finishes
+	// processing all the commands prior to this Signal().
+    ThrowIfFailedGfx(
+        _command_queue->Signal(_fence.Get(), _current_fence)
+    );
+
+	// Wait until the GPU has completed commands up to this fence point.
+    if(_fence->GetCompletedValue() < _current_fence) {
+        HANDLE event_handle = CreateEvent(
+            nullptr,
+            FALSE,
+            FALSE,
+            nullptr
+        );
+
+        if (event_handle == nullptr) {
+            ThrowIfFailedGfx(HRESULT_FROM_WIN32(GetLastError()));
+        }
+
+        // Fire event when GPU hits current fence.  
+        ThrowIfFailedGfx(
+            _fence->SetEventOnCompletion(
+                _current_fence,
+                event_handle
+            )
+        );
+
+        // Wait until the GPU hits current fence event is fired.
+		WaitForSingleObject(event_handle, INFINITE);
+        CloseHandle(event_handle);
+	}
 }
 
 void Graphics::CreateCommandObjects()
@@ -350,13 +502,17 @@ void Graphics::CreateRtvAndDsvDescriptorHeaps() {
     );
 }
 
+ID3D12Resource *Graphics::CurrentBackBuffer() const {
+    return _swap_chain_buffer[_curr_back_buffer].Get();
+}
+
 D3D12_CPU_DESCRIPTOR_HANDLE Graphics::CurrentBackBufferView() const {
     // CD3DX12 constructor to offset to the RTV of the current back buffer.
     return CD3DX12_CPU_DESCRIPTOR_HANDLE(
         _rtv_heap->GetCPUDescriptorHandleForHeapStart(), // handle start
         _curr_back_buffer, // index to offset
         _rtv_descriptor_size // byte size of descriptor
-    ); 
+    );
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE Graphics::DepthStencilView() const {

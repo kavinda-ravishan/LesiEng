@@ -3,7 +3,7 @@
 #include <d3d12.h>
 #include <dxgi1_4.h>
 #include <wrl/client.h>
-#include <LesiEng/Core/lesi_except.hpp>
+#include <stdexcept>
 
 class GraphicsTest final {
 public:

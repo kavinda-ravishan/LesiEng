@@ -15,6 +15,5 @@ public:
 
 private:
     std::unique_ptr<class Window> _window{};
-    // std::unique_ptr<class GraphicsTest> _graphics_test{};
     std::unique_ptr<class Graphics> _graphics{};
 };
