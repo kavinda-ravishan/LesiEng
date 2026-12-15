@@ -13,14 +13,17 @@ public:
     Graphics& operator=(const Graphics&) = delete;
     Graphics& operator=(Graphics&&) = delete;
 
-    void ClearAndPresent(float r, float g, float b, float a = 1.0f);
+    void BeginFrame(float r, float g, float b, float a = 1.0f);
+    void Draw();
+    void EndFrame();
+    
+    void OnResize(const int client_width, const int client_height); 
 
 private:
-    void OnResize(); 
 	void FlushCommandQueue();
 
     void CreateCommandObjects();
-    void CreateSwapChain();
+    void CreateSwapChain(const int client_width, const int client_height);
     void CreateRtvAndDsvDescriptorHeaps();
 
     ID3D12Resource* CurrentBackBuffer() const;
@@ -34,8 +37,6 @@ private:
     void LogFeatureLevelSupport() const;
 
 private:
-    const int _client_width{};
-    const int _client_height{};
     const void* const _window_handle{};
 
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};

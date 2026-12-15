@@ -19,6 +19,12 @@ void App::Go() const {
         // Poll for and process events
         _window->PollEvents();
 
+        if(_window->IsResized()) {
+            _window->ResetWindowResizedState();
+            const auto& window_state = _window->GetWindowState();
+            _graphics->OnResize(window_state.width, window_state.height);
+        }
+
         const float t =
             std::chrono::duration<float>(clock::now() - start).count();
 
@@ -26,6 +32,8 @@ void App::Go() const {
         const float g = 0.5f + 0.5f * sinf(t * 1.0f + 2.094f); // +120°
         const float b = 0.5f + 0.5f * sinf(t * 1.0f + 4.188f); // +240°
 
-        _graphics->ClearAndPresent(r, g, b, 1.0f);
+        _graphics->BeginFrame(r, g, b);
+        _graphics->Draw();
+        _graphics->EndFrame();
     }
 }

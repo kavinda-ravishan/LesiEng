@@ -33,7 +33,7 @@ static void CALLBACK InfoQueuCallback(
 }
 
 Graphics::Graphics(const int client_width, const int client_height, const void* const window_handle)
-    : _client_width(client_width), _client_height(client_height), _window_handle(window_handle)
+    : _window_handle(window_handle)
 {
     Logger::Log("Graphics initializing");
 
@@ -187,7 +187,7 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     CreateCommandObjects();
     
     // ==================== Create Swap Chain ====================
-    CreateSwapChain();
+    CreateSwapChain(client_width, client_height);
     // Disable DXGI Alt+Enter (conflicts with GLFW)
     // ThrowIfFailedGfx(_factory->MakeWindowAssociation(static_cast<HWND>(const_cast<void*>(window_handle)), DXGI_MWA_NO_ALT_ENTER));
     
@@ -195,7 +195,7 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
     CreateRtvAndDsvDescriptorHeaps();
 
     // ==================== Rest of the initializations ====================
-    OnResize();
+    OnResize(client_width, client_height);
 }
 
 Graphics::~Graphics() {
@@ -203,7 +203,7 @@ Graphics::~Graphics() {
     Logger::Log("Graphics destroyed");
 }
 
-void Graphics::ClearAndPresent(float r, float g, float b, float a) {
+void Graphics::BeginFrame(float r, float g, float b, float a) {
     // Reuse the memory associated with command recording.
     // We can only reset when the associated command lists have finished execution on the GPU.
 	ThrowIfFailedGfx(_command_list_alloc->Reset());
@@ -233,7 +233,11 @@ void Graphics::ClearAndPresent(float r, float g, float b, float a) {
     const float clear_color[] = { r, g, b, a };
 	_command_list->ClearRenderTargetView(CurrentBackBufferView(), clear_color, 0, nullptr);
 	_command_list->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
-	
+}
+
+void Graphics::Draw() {}
+
+void Graphics::EndFrame() {
     // Indicate a state transition on the resource usage.
     const auto barrier_rt2p = CD3DX12_RESOURCE_BARRIER::Transition(
         CurrentBackBuffer(),
@@ -259,10 +263,12 @@ void Graphics::ClearAndPresent(float r, float g, float b, float a) {
 	FlushCommandQueue();
 }
 
-void Graphics::OnResize() {
+void Graphics::OnResize(const int client_width, const int client_height) {
 	assert(_device);
 	assert(_swap_chain);
     assert(_command_list_alloc);
+
+    Logger::Log("Window resized: " + std::to_string(client_width) + ", " + std::to_string(client_height));
 
 	// Flush before changing any resources.
 	FlushCommandQueue();
@@ -281,7 +287,7 @@ void Graphics::OnResize() {
     ThrowIfFailedGfx(
         _swap_chain->ResizeBuffers(
             _swap_chain_buffer_count, 
-            _client_width, _client_height, 
+            client_width, client_height, 
             _back_buffer_format, 
             DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
         )
@@ -303,8 +309,8 @@ void Graphics::OnResize() {
     D3D12_RESOURCE_DESC depth_stencil_desc{};
     depth_stencil_desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
     depth_stencil_desc.Alignment = 0;
-    depth_stencil_desc.Width = _client_width;
-    depth_stencil_desc.Height = _client_height;
+    depth_stencil_desc.Width = client_width;
+    depth_stencil_desc.Height = client_height;
     depth_stencil_desc.DepthOrArraySize = 1;
     depth_stencil_desc.MipLevels = 1;
     depth_stencil_desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
@@ -368,12 +374,12 @@ void Graphics::OnResize() {
     // Update the viewport transform to cover the client area.
 	_screen_viewport.TopLeftX = 0;
 	_screen_viewport.TopLeftY = 0;
-	_screen_viewport.Width    = static_cast<float>(_client_width);
-	_screen_viewport.Height   = static_cast<float>(_client_height);
+	_screen_viewport.Width    = static_cast<float>(client_width);
+	_screen_viewport.Height   = static_cast<float>(client_height);
 	_screen_viewport.MinDepth = 0.0f;
 	_screen_viewport.MaxDepth = 1.0f;
 
-    _scissor_rect = {0, 0, _client_width, _client_height};
+    _scissor_rect = {0, 0, client_width, client_height};
 }
 
 void Graphics::FlushCommandQueue() {
@@ -449,13 +455,13 @@ void Graphics::CreateCommandObjects()
     _command_list->Close();
 }
 
-void Graphics::CreateSwapChain() {
+void Graphics::CreateSwapChain(const int client_width, const int client_height) {
     // Release the previous swapchain we will be recreating.
     _swap_chain.Reset();
 
     DXGI_SWAP_CHAIN_DESC sd{};
-    sd.BufferDesc.Width = _client_width;
-    sd.BufferDesc.Height = _client_height;
+    sd.BufferDesc.Width = client_width;
+    sd.BufferDesc.Height = client_height;
     sd.BufferDesc.RefreshRate.Numerator = 60;
     sd.BufferDesc.RefreshRate.Denominator = 1;
     sd.BufferDesc.Format = _back_buffer_format;
