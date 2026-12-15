@@ -2,10 +2,11 @@
 #include <wrl/client.h>
 #include <LesiEng/Graphics/lesi_dxgi.h>
 #include <directx/d3d12.h>
+#include <memory>
 
 class Graphics final {
 public:
-    Graphics(const int client_width, const int client_height, const void* const window_handle);
+    Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window);
     ~Graphics();
 
     Graphics(const Graphics&) = delete;
@@ -16,12 +17,15 @@ public:
     void BeginFrame(float r, float g, float b, float a = 1.0f);
     void Draw();
     void EndFrame();
+	void WaitForGpu();
     
     void OnResize(const int client_width, const int client_height); 
 
+    ID3D12Device* GetDevice() const noexcept;
+    ID3D12CommandQueue* GetCommandQueue() const noexcept;
+    ID3D12GraphicsCommandList* GetCommandList() const noexcept;
+    
 private:
-	void FlushCommandQueue();
-
     void CreateCommandObjects();
     void CreateSwapChain(const int client_width, const int client_height);
     void CreateRtvAndDsvDescriptorHeaps();
@@ -37,7 +41,7 @@ private:
     void LogFeatureLevelSupport() const;
 
 private:
-    const void* const _window_handle{};
+    const std::shared_ptr<const class Window> _window{};
 
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};

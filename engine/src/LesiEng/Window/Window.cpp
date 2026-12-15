@@ -6,6 +6,7 @@
 #include <GLFW/glfw3native.h>
 
 #include <LesiEng/Core/lesi_except.hpp>
+#include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
 
 class LesiExceptGLFW final : public LesiExcept {
@@ -28,6 +29,8 @@ public:
 };
 
 Window::Window(const int width, const int height, const char* name) {
+    Logger::Log("Window initializing");
+
     // for use DX12 as graphics API
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
@@ -65,16 +68,21 @@ Window::Window(const int width, const int height, const char* name) {
 Window::~Window() {
     glfwDestroyWindow(_glfw_window_ptr);
     glfwTerminate();
+
+    Logger::Log("Window destroyed");
 }
 
-const bool &Window::IsResized() const noexcept {
+const bool& Window::IsResized() const noexcept {
     return _window_state.resized;
 }
 
-void *Window::GetWindowHandle() const noexcept
-{
+void* Window::GetWindowHandle() const noexcept {
     // Retrieve the Win32 window handle
     return static_cast<void*>(glfwGetWin32Window(_glfw_window_ptr));
+}
+
+GLFWwindow* Window::GetGLFWWindowHandle() const noexcept {
+    return _glfw_window_ptr;
 }
 
 const Window::WindowState& Window::GetWindowState() const noexcept {
@@ -85,8 +93,7 @@ void Window::ResetWindowResizedState() noexcept {
     _window_state.resized = false;
 }
 
-bool Window::WindowShouldClose() const noexcept
-{
+bool Window::WindowShouldClose() const noexcept {
     return glfwWindowShouldClose(_glfw_window_ptr);
 }
 

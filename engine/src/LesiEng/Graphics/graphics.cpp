@@ -2,6 +2,7 @@
 #include <cassert>
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
+#include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/Utils.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 
@@ -32,8 +33,8 @@ static void CALLBACK InfoQueuCallback(
     Logger::Log("[D3D12] " + std::string(description), log_level);
 }
 
-Graphics::Graphics(const int client_width, const int client_height, const void* const window_handle)
-    : _window_handle(window_handle)
+Graphics::Graphics(const int client_width, const int client_height, const std::shared_ptr<const Window> window)
+    : _window(window)
 {
     Logger::Log("Graphics initializing");
 
@@ -199,7 +200,7 @@ Graphics::Graphics(const int client_width, const int client_height, const void* 
 }
 
 Graphics::~Graphics() {
-    if(_device != nullptr) FlushCommandQueue();
+    if(_device != nullptr) WaitForGpu();
     Logger::Log("Graphics destroyed");
 }
 
@@ -260,7 +261,7 @@ void Graphics::EndFrame() {
 	// Wait until frame commands are complete.  This waiting is inefficient and is
 	// done for simplicity.  Later we will show how to organize our rendering code
 	// so we do not have to wait per frame.
-	FlushCommandQueue();
+	WaitForGpu();
 }
 
 void Graphics::OnResize(const int client_width, const int client_height) {
@@ -270,8 +271,8 @@ void Graphics::OnResize(const int client_width, const int client_height) {
 
     Logger::Log("Window resized: " + std::to_string(client_width) + ", " + std::to_string(client_height));
 
-	// Flush before changing any resources.
-	FlushCommandQueue();
+    // Blocks the CPU until the GPU finishes all pending work, before changing any resources
+	WaitForGpu();
 
     ThrowIfFailedGfx(
         _command_list->Reset(_command_list_alloc.Get(), nullptr)
@@ -313,7 +314,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     depth_stencil_desc.Height = client_height;
     depth_stencil_desc.DepthOrArraySize = 1;
     depth_stencil_desc.MipLevels = 1;
-    depth_stencil_desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
+    depth_stencil_desc.Format = _depth_stencil_format;
     depth_stencil_desc.SampleDesc.Count = _4x_msaa_state ? 4 : 1;
     depth_stencil_desc.SampleDesc.Quality = _4x_msaa_state ? (_4x_msaa_quality - 1) : 0;
     depth_stencil_desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -369,7 +370,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     _command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
 
 	// Wait until resize is complete.
-	FlushCommandQueue();
+	WaitForGpu();
 
     // Update the viewport transform to cover the client area.
 	_screen_viewport.TopLeftX = 0;
@@ -382,7 +383,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     _scissor_rect = {0, 0, client_width, client_height};
 }
 
-void Graphics::FlushCommandQueue() {
+void Graphics::WaitForGpu() {
     // Advance the fence value to mark commands up to this fence point.
     _current_fence++;
 
@@ -418,6 +419,18 @@ void Graphics::FlushCommandQueue() {
 		WaitForSingleObject(event_handle, INFINITE);
         CloseHandle(event_handle);
 	}
+}
+
+ID3D12Device *Graphics::GetDevice() const noexcept {
+    return _device.Get();
+}
+
+ID3D12CommandQueue *Graphics::GetCommandQueue() const noexcept {
+    return _command_queue.Get();
+}
+
+ID3D12GraphicsCommandList *Graphics::GetCommandList() const noexcept {
+    return _command_list.Get();
 }
 
 void Graphics::CreateCommandObjects()
@@ -471,7 +484,7 @@ void Graphics::CreateSwapChain(const int client_width, const int client_height) 
     sd.SampleDesc.Quality = _4x_msaa_state ? (_4x_msaa_quality - 1) : 0;
     sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     sd.BufferCount = _swap_chain_buffer_count;
-    sd.OutputWindow = static_cast<HWND>(const_cast<void*>(_window_handle));
+    sd.OutputWindow = static_cast<HWND>(_window->GetWindowHandle());
     sd.Windowed = true;
     sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;

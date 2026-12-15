@@ -29,6 +29,7 @@ public:
     const bool& IsResized() const noexcept;
 
     void* GetWindowHandle() const noexcept;
+    struct GLFWwindow* GetGLFWWindowHandle() const noexcept;
     const WindowState& GetWindowState() const noexcept;
 
     void ResetWindowResizedState() noexcept;

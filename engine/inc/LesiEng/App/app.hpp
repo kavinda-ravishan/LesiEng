@@ -14,6 +14,7 @@ public:
     void Go() const;
 
 private:
-    std::unique_ptr<class Window> _window{};
-    std::unique_ptr<class Graphics> _graphics{};
+    std::shared_ptr<class Window> _window{};
+    std::shared_ptr<class Graphics> _graphics{};
+    std::unique_ptr<class ImGUILayer> _imgui_layer{};
 };

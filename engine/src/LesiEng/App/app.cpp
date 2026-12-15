@@ -1,14 +1,22 @@
 #include <chrono>
+#include <LesiEng/ImGUI/imgui.h>
+#include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/App/app.hpp>
+#include <LesiEng/ImGUI/Imgui_layer.hpp>
 
 App::App(const int width, const int height, const char* name) {
-    _window = std::make_unique<Window>(width, height, name);
-    _graphics = std::make_unique<Graphics>(width, height, static_cast<HWND>(_window->GetWindowHandle()));
+    Logger::Log("App initializing");
+
+    _window = std::make_shared<Window>(width, height, name);
+    _graphics = std::make_shared<Graphics>(width, height, _window);
+    _imgui_layer = std::make_unique<ImGUILayer>(_window, _graphics);
 }
 
-App::~App() {}
+App::~App() {
+    Logger::Log("App destroyed");
+}
 
 void App::Go() const {
     using clock = std::chrono::steady_clock;
@@ -33,7 +41,10 @@ void App::Go() const {
         const float b = 0.5f + 0.5f * sinf(t * 1.0f + 4.188f); // +240°
 
         _graphics->BeginFrame(r, g, b);
+        _imgui_layer->BeginImGuiFrame();
+        ImGui::ShowDemoWindow();
         _graphics->Draw();
+        _imgui_layer->RenderImGui();
         _graphics->EndFrame();
     }
 }
