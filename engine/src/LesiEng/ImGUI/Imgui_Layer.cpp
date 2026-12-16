@@ -71,3 +71,83 @@ void ImGUILayer::RenderImGui() {
 
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
 }
+
+void ShowPerformanceWindow() {
+	static float frame_times[120] = {};
+	static int offset = 0;
+
+	ImGuiIO& io = ImGui::GetIO();
+
+	float current_frame_time = 1000.0f / io.Framerate;
+
+	frame_times[offset] = current_frame_time;
+	offset = (offset + 1) % IM_ARRAYSIZE(frame_times);
+
+	// Calculate averages
+	float avg_frame_time = 0.0f;
+	float min_frame_time = FLT_MAX;
+	float max_frame_time = 0.0f;
+
+	for (float ft : frame_times) {
+		avg_frame_time += ft;
+		min_frame_time = min(min_frame_time, ft);
+		max_frame_time = max(max_frame_time, ft);
+	}
+
+	avg_frame_time /= IM_ARRAYSIZE(frame_times);
+
+	float avg_fps = 1000.0f / avg_frame_time;
+	float min_fps = 1000.0f / max_frame_time;
+	float max_fps = 1000.0f / min_frame_time;
+
+	ImGui::Begin("Performance Monitor");
+
+	// FPS color
+	ImVec4 fps_color;
+	if (io.Framerate > 58.0f)
+		fps_color = ImVec4(0.2f, 1.0f, 0.2f, 1.0f);      // Green
+	else if (io.Framerate > 28.0f)
+		fps_color = ImVec4(1.0f, 1.0f, 0.0f, 1.0f);      // Yellow
+	else
+		fps_color = ImVec4(1.0f, 0.3f, 0.3f, 1.0f);      // Red
+
+	ImGui::TextColored(fps_color, "FPS: %.1f", io.Framerate);
+	
+	ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f),
+		"Average FPS: %.1f", avg_fps);
+	
+	ImGui::Spacing();
+
+	ImGui::Text("FPS: %.1f (Min) - %.1f (Max)", min_fps, max_fps);
+
+	ImGui::Separator();
+	
+	ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f), 
+		"Average Frame: %.2f ms", avg_frame_time);
+	
+	ImGui::Separator();
+
+	// Blue graph
+	ImGui::PushStyleColor(ImGuiCol_PlotLines,
+		ImVec4(0.2f, 0.7f, 1.0f, 1.0f));
+
+	char overlay[64];
+	snprintf(overlay, sizeof(overlay), "Frame Time: %.2f ms", current_frame_time);
+
+	ImGui::PushItemWidth(-1);
+	ImGui::PlotLines(
+		"##FTG",
+		frame_times,
+		IM_ARRAYSIZE(frame_times),
+		offset,
+		overlay,       // overlay text
+		0.0f,
+		40.0f,
+		ImVec2(0, 100)
+	);
+	ImGui::PopItemWidth();
+	
+	ImGui::PopStyleColor();
+
+	ImGui::End();
+}

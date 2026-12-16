@@ -1,5 +1,4 @@
 #include <chrono>
-#include <LesiEng/ImGUI/Core/imgui.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
@@ -42,7 +41,7 @@ void App::Go() const {
 
         _graphics->BeginFrame(r, g, b);
         _imgui_layer->BeginImGuiFrame();
-        ImGui::ShowDemoWindow();
+        ShowPerformanceWindow();
         _graphics->Draw();
         _imgui_layer->RenderImGui();
         _graphics->EndFrame();
