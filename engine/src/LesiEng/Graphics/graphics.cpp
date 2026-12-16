@@ -255,7 +255,7 @@ void Graphics::EndFrame() {
 	_command_queue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 	
 	// swap the back and front buffers
-	ThrowIfFailedGfx(_swap_chain->Present(0, 0));
+	ThrowIfFailedGfx(_swap_chain->Present(1, 0));
 	_curr_back_buffer = (_curr_back_buffer + 1) % _swap_chain_buffer_count;
 
 	// Wait until frame commands are complete.  This waiting is inefficient and is
@@ -463,8 +463,8 @@ void Graphics::CreateSwapChain(const int client_width, const int client_height) 
     DXGI_SWAP_CHAIN_DESC sd{};
     sd.BufferDesc.Width = client_width;
     sd.BufferDesc.Height = client_height;
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.BufferDesc.RefreshRate.Numerator = 0;
+    sd.BufferDesc.RefreshRate.Denominator = 0;
     sd.BufferDesc.Format = _back_buffer_format;
     sd.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
     sd.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
