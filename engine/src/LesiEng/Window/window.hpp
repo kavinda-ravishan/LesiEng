@@ -42,6 +42,7 @@ public:
 private:
     static void FramebufferSizeCallback(struct GLFWwindow* window, int width, int height) noexcept;
     static void KeyCallback(struct GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
+    static void CharCallback(struct GLFWwindow* window, unsigned int codepoint) noexcept;
     static void ButtonCallback(struct GLFWwindow* window, int button, int action, int mods) noexcept;
     static void CursorPosCallback(struct GLFWwindow* window, double xpos, double ypos) noexcept;
     static void ScrollCallback(struct GLFWwindow* window, double xoffset, double yoffset) noexcept;

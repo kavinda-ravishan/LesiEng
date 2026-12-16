@@ -28,7 +28,7 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
 
     // 3. Initialize Platform and Renderer backends
     // Pass 'true' to install GLFW callbacks (chains with your existing Window callbacks)
-    ImGui_ImplGlfw_InitForOther(window->GetGLFWWindowHandle(), true);
+    ImGui_ImplGlfw_InitForOther(window->GetGLFWWindowHandle(), false);
 
     ImGui_ImplDX12_InitInfo init_info{};
     init_info.Device = GetDevice(*graphics);
@@ -150,4 +150,6 @@ void ImGUILayer::ShowPerformanceWindow() {
 	ImGui::PopStyleColor();
 
 	ImGui::End();
+
+	ImGui::ShowDemoWindow();
 }

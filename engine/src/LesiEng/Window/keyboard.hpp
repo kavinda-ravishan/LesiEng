@@ -14,4 +14,5 @@ public:
 
 private:
     void HandleKey(void* window, int key, int scancode, int action, int mods) noexcept;
+    void HandleChar(void* window, unsigned int codepoint) noexcept;
 };

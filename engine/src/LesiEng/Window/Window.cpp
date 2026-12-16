@@ -60,6 +60,7 @@ Window::Window(const int width, const int height, const char* name) {
     // Register callbacks with the window
     glfwSetFramebufferSizeCallback(_glfw_window_ptr, Window::FramebufferSizeCallback);
     glfwSetKeyCallback(_glfw_window_ptr, Window::KeyCallback);
+    glfwSetCharCallback(_glfw_window_ptr, Window::CharCallback);
     glfwSetMouseButtonCallback(_glfw_window_ptr, Window::ButtonCallback);
     glfwSetCursorPosCallback(_glfw_window_ptr, Window::CursorPosCallback);
     glfwSetScrollCallback(_glfw_window_ptr, Window::ScrollCallback);
@@ -122,6 +123,13 @@ void Window::KeyCallback(GLFWwindow *window, int key, int scancode, int action, 
     auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
     if(ctx && ctx->keyboard) {
         ctx->keyboard->HandleKey(static_cast<void*>(window), key, scancode, action, mods);
+    }
+}
+
+void Window::CharCallback(GLFWwindow *window, unsigned int codepoint) noexcept {
+        auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->keyboard) {
+        ctx->keyboard->HandleChar(static_cast<void*>(window), codepoint);
     }
 }
 
