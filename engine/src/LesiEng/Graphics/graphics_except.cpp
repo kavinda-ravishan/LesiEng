@@ -3,7 +3,7 @@
 #include <dxgidebug.h>
 #include <LesiEng/Graphics/lesi_dxgi.h>
 #include <vector>
-#include <LesiEng/Graphics/Utils.hpp>
+#include <LesiEng/Graphics/graphics_except.hpp>
 
 static const std::string GetDXGIErrorMessages() {
     std::string dxgi_error{};

@@ -3,7 +3,7 @@
 #include <vector>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
-#include <LesiEng/Graphics/Utils.hpp>
+#include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 
 static void CALLBACK InfoQueuCallback(
