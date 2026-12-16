@@ -76,9 +76,9 @@ void ImGUILayer::ShowPerformanceWindow() {
 	static float frame_times[120] = {};
 	static int offset = 0;
 
-	ImGuiIO& io = ImGui::GetIO();
+	const auto framerate = ImGui::GetIO().Framerate;
 
-	float current_frame_time = 1000.0f / io.Framerate;
+	float current_frame_time = 1000.0f / framerate;
 
 	frame_times[offset] = current_frame_time;
 	offset = (offset + 1) % IM_ARRAYSIZE(frame_times);
@@ -104,14 +104,14 @@ void ImGUILayer::ShowPerformanceWindow() {
 
 	// FPS color
 	ImVec4 fps_color;
-	if (io.Framerate > 58.0f)
+	if (framerate > 58.0f)
 		fps_color = ImVec4(0.2f, 1.0f, 0.2f, 1.0f);      // Green
-	else if (io.Framerate > 28.0f)
+	else if (framerate > 28.0f)
 		fps_color = ImVec4(1.0f, 1.0f, 0.0f, 1.0f);      // Yellow
 	else
 		fps_color = ImVec4(1.0f, 0.3f, 0.3f, 1.0f);      // Red
 
-	ImGui::TextColored(fps_color, "FPS: %.1f", io.Framerate);
+	ImGui::TextColored(fps_color, "FPS: %.1f", framerate);
 	
 	ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f),
 		"Average FPS: %.1f", avg_fps);
@@ -150,6 +150,4 @@ void ImGUILayer::ShowPerformanceWindow() {
 	ImGui::PopStyleColor();
 
 	ImGui::End();
-
-	ImGui::ShowDemoWindow();
 }

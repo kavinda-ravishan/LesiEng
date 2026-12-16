@@ -28,6 +28,8 @@ public:
 
     const bool& IsResized() const noexcept;
 
+    Keyboard& GetKeyboard() noexcept;
+    Mouse& GetMouse() noexcept;
     void* GetWindowHandle() const noexcept;
     struct GLFWwindow* GetGLFWWindowHandle() const noexcept;
     const WindowState& GetWindowState() const noexcept;

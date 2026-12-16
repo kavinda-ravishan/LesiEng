@@ -77,6 +77,14 @@ const bool& Window::IsResized() const noexcept {
     return _window_state.resized;
 }
 
+Keyboard &Window::GetKeyboard() noexcept {
+    return _keyboard;
+}
+
+Mouse &Window::GetMouse() noexcept {
+    return _mouse;
+}
+
 void* Window::GetWindowHandle() const noexcept {
     // Retrieve the Win32 window handle
     return static_cast<void*>(glfwGetWin32Window(_glfw_window_ptr));

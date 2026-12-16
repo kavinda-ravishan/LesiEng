@@ -4,7 +4,10 @@
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/mouse.hpp>
 
-void Mouse::HandleButton(void* window, int button, int action, int mods) noexcept {
+void Mouse::Clear() noexcept {}
+
+void Mouse::HandleButton(void *window, int button, int action, int mods) noexcept
+{
     auto* glfw_window = static_cast<GLFWwindow*>(window);
 
     ImGui_ImplGlfw_MouseButtonCallback(glfw_window, button, action, mods);
