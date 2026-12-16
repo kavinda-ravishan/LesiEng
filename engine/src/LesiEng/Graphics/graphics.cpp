@@ -421,18 +421,6 @@ void Graphics::WaitForGpu() {
 	}
 }
 
-ID3D12Device *Graphics::GetDevice() const noexcept {
-    return _device.Get();
-}
-
-ID3D12CommandQueue *Graphics::GetCommandQueue() const noexcept {
-    return _command_queue.Get();
-}
-
-ID3D12GraphicsCommandList *Graphics::GetCommandList() const noexcept {
-    return _command_list.Get();
-}
-
 void Graphics::CreateCommandObjects()
 {
     const auto command_list_type{D3D12_COMMAND_LIST_TYPE_DIRECT};

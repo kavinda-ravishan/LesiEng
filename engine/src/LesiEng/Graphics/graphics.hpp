@@ -5,6 +5,8 @@
 #include <memory>
 
 class Graphics final {
+    friend class GraphicsResource;
+
 public:
     Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window);
     ~Graphics();
@@ -20,10 +22,6 @@ public:
 	void WaitForGpu();
     
     void OnResize(const int client_width, const int client_height); 
-
-    ID3D12Device* GetDevice() const noexcept;
-    ID3D12CommandQueue* GetCommandQueue() const noexcept;
-    ID3D12GraphicsCommandList* GetCommandList() const noexcept;
     
 private:
     void CreateCommandObjects();
@@ -47,6 +45,10 @@ private:
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
     const DXGI_FORMAT _depth_stencil_format{DXGI_FORMAT_D24_UNORM_S8_UINT};
 
+    Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
+    Microsoft::WRL::ComPtr<ID3D12Device> _device{};
+    Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
+
     static const int _swap_chain_buffer_count{2};
     int _curr_back_buffer{0};
     Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count]{};
@@ -54,10 +56,6 @@ private:
     
     D3D12_VIEWPORT _screen_viewport{};
     D3D12_RECT _scissor_rect{};
-
-    Microsoft::WRL::ComPtr<IDXGIFactory6> _factory{};
-    Microsoft::WRL::ComPtr<ID3D12Device> _device{};
-    Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
 
     Microsoft::WRL::ComPtr<ID3D12Fence> _fence{};
     UINT64 _current_fence{0};

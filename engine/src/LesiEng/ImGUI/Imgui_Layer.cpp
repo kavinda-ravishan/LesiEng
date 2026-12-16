@@ -16,7 +16,7 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     descriptor_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     descriptor_heap_desc.NumDescriptors = 1;
     descriptor_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    graphics->GetDevice()->CreateDescriptorHeap(&descriptor_heap_desc, IID_PPV_ARGS(&_imgui_srv_heap));
+    GetDevice(*graphics)->CreateDescriptorHeap(&descriptor_heap_desc, IID_PPV_ARGS(&_imgui_srv_heap));
 
     // 2. Setup ImGui context
     IMGUI_CHECKVERSION();
@@ -31,8 +31,8 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     ImGui_ImplGlfw_InitForOther(window->GetGLFWWindowHandle(), true);
 
     ImGui_ImplDX12_InitInfo init_info{};
-    init_info.Device = graphics->GetDevice();
-    init_info.CommandQueue = graphics->GetCommandQueue();
+    init_info.Device = GetDevice(*graphics);
+    init_info.CommandQueue = GetCommandQueue(*graphics);
     init_info.NumFramesInFlight = 2; // FrameCount; // Match your swap chain buffer count
     init_info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM; // Match your backbuffer format
     init_info.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
@@ -63,7 +63,7 @@ void ImGUILayer::BeginImGuiFrame() {
 void ImGUILayer::RenderImGui() {
     ImGui::Render();
 
-    const auto& command_list = _graphics->GetCommandList();
+    const auto& command_list = GetCommandList(*_graphics);
 
     // The SRV heap MUST be bound to the command list before calling RenderDrawData
     ID3D12DescriptorHeap* heaps[] = { _imgui_srv_heap.Get() };

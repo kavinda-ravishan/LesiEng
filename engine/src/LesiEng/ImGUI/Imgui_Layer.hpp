@@ -1,8 +1,9 @@
 #pragma once
 
 #include <memory>
+#include <LesiEng/Graphics/graphics_resource.hpp>
 
-class ImGUILayer final {
+class ImGUILayer final : public GraphicsResource {
 public:
     ImGUILayer(const std::shared_ptr<const class Window> window, const std::shared_ptr<class Graphics> graphics);
     ~ImGUILayer();
