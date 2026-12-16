@@ -1,6 +1,6 @@
-#include <LesiEng/ImGUI/imgui.h>
-#include <LesiEng/ImGUI/imgui_impl_glfw.h>
-#include <LesiEng/ImGUI/imgui_impl_dx12.h>
+#include <LesiEng/ImGUI/Core/imgui.h>
+#include <LesiEng/ImGUI/Core/imgui_impl_glfw.h>
+#include <LesiEng/ImGUI/Core/imgui_impl_dx12.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
