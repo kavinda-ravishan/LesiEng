@@ -16,11 +16,11 @@ public:
     void BeginImGuiFrame();
     void RenderImGui();
 
+    static void ShowPerformanceWindow();
+
 private:
     const std::shared_ptr<const class Window> _window{};
     const std::shared_ptr<class Graphics> _graphics{};
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _imgui_srv_heap{};
 };
-
-void ShowPerformanceWindow();

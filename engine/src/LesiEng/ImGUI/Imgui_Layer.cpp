@@ -72,7 +72,7 @@ void ImGUILayer::RenderImGui() {
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
 }
 
-void ShowPerformanceWindow() {
+void ImGUILayer::ShowPerformanceWindow() {
 	static float frame_times[120] = {};
 	static int offset = 0;
 

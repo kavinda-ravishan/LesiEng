@@ -41,7 +41,7 @@ void App::Go() const {
 
         _graphics->BeginFrame(r, g, b);
         _imgui_layer->BeginImGuiFrame();
-        ShowPerformanceWindow();
+        ImGUILayer::ShowPerformanceWindow();
         _graphics->Draw();
         _imgui_layer->RenderImGui();
         _graphics->EndFrame();
