@@ -43,6 +43,9 @@ Window::Window(const int width, const int height, const char* name) {
         throw except;
     }
 
+    // Minimum width = width/2, minimum height = height/2, no maximum limit
+    glfwSetWindowSizeLimits(_glfw_window_ptr, width/2, height/2, GLFW_DONT_CARE, GLFW_DONT_CARE);
+
     // Make the window's context current
     glfwMakeContextCurrent(_glfw_window_ptr);
 
