@@ -5,7 +5,7 @@
 
 class Window final {
 public:
-    struct WindowState {
+    struct WindowSizeState {
         int width{0};
         int height{0};
         bool resized{false};
@@ -24,22 +24,26 @@ public:
 
     DISABLE_COPY_AND_MOVE(Window);
 
-    const bool& IsResized() const noexcept;
+    const bool IsFocused() const noexcept;
+    const bool IsFocusChanged() const noexcept;
+    const bool IsResized() const noexcept;
+
+    void Reset() noexcept;
 
     Keyboard& GetKeyboard() noexcept;
     Mouse& GetMouse() noexcept;
     void* GetWindowHandle() const noexcept;
     struct GLFWwindow* GetGLFWWindowHandle() const noexcept;
-    const WindowState& GetWindowState() const noexcept;
-
-    void ResetWindowResizedState() noexcept;
+    const WindowSizeState& GetWindowSizeState() const noexcept;
 
     bool WindowShouldClose() const noexcept;
     void PollEvents() const noexcept;
 
+    void OnWindowFocus(int focused) noexcept;
     void OnBufferResize(int width, int height) noexcept;
 
 private:
+    static void WindowFocusCallback(GLFWwindow* window, int focused) noexcept;
     static void FramebufferSizeCallback(struct GLFWwindow* window, int width, int height) noexcept;
     static void KeyCallback(struct GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
     static void CharCallback(struct GLFWwindow* window, unsigned int codepoint) noexcept;
@@ -50,7 +54,9 @@ private:
 private:
     struct GLFWwindow* _glfw_window_ptr{};
     WindowInputContext _window_input_context{};
-    WindowState _window_state{};
+    bool _is_focused{};
+    bool _is_focus_changed{false};
+    WindowSizeState _window_size_state{};
     Keyboard _keyboard{};
     Mouse _mouse{};
 };

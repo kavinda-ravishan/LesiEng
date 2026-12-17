@@ -10,7 +10,7 @@ public:
 
     DISABLE_COPY_AND_MOVE(Mouse);
 
-    void Clear() noexcept;
+    void Reset() noexcept;
 
 private:
     void HandleButton(void* window, int button, int action, int mods) noexcept;

@@ -4,7 +4,7 @@
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/mouse.hpp>
 
-void Mouse::Clear() noexcept {}
+void Mouse::Reset() noexcept {}
 
 void Mouse::HandleButton(void *window, int button, int action, int mods) noexcept
 {

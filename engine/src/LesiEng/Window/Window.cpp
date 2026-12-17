@@ -1,5 +1,5 @@
-#include <sstream>
 #include <string>
+#include <format>
 
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3.h>
@@ -17,14 +17,8 @@ public:
         const char* description;
         int code = glfwGetError(&description);
 
-        std::stringstream ss;
-        if(description) {
-            ss << ": (" << code << "): " << description;
-        } else {
-            ss << ": Unknown error";
-        }
-
-        _msg += ss.str();
+        const std::string err_msg = description ? std::format(": ({}): {}", code, description) : ": Unknown error";
+        _msg += err_msg;
     }
 };
 
@@ -58,6 +52,7 @@ Window::Window(const int width, const int height, const char* name) {
     glfwSetWindowUserPointer(_glfw_window_ptr, &_window_input_context);
 
     // Register callbacks with the window
+    glfwSetWindowFocusCallback(_glfw_window_ptr, Window::WindowFocusCallback);
     glfwSetFramebufferSizeCallback(_glfw_window_ptr, Window::FramebufferSizeCallback);
     glfwSetKeyCallback(_glfw_window_ptr, Window::KeyCallback);
     glfwSetCharCallback(_glfw_window_ptr, Window::CharCallback);
@@ -73,15 +68,31 @@ Window::~Window() {
     Logger::Log("Window destroyed");
 }
 
-const bool& Window::IsResized() const noexcept {
-    return _window_state.resized;
+const bool Window::IsFocused() const noexcept {
+    return _is_focused;
 }
 
-Keyboard &Window::GetKeyboard() noexcept {
+const bool Window::IsFocusChanged() const noexcept {
+    return _is_focus_changed;
+}
+
+const bool Window::IsResized() const noexcept {
+    return _window_size_state.resized;
+}
+
+void Window::Reset() noexcept {
+    _is_focus_changed = false;
+    _window_size_state.resized = false;
+
+    _keyboard.Reset();
+    _mouse.Reset();
+}
+
+Keyboard& Window::GetKeyboard() noexcept {
     return _keyboard;
 }
 
-Mouse &Window::GetMouse() noexcept {
+Mouse& Window::GetMouse() noexcept {
     return _mouse;
 }
 
@@ -94,12 +105,8 @@ GLFWwindow* Window::GetGLFWWindowHandle() const noexcept {
     return _glfw_window_ptr;
 }
 
-const Window::WindowState& Window::GetWindowState() const noexcept {
-    return _window_state;
-}
-
-void Window::ResetWindowResizedState() noexcept {
-    _window_state.resized = false;
+const Window::WindowSizeState& Window::GetWindowSizeState() const noexcept {
+    return _window_size_state;
 }
 
 bool Window::WindowShouldClose() const noexcept {
@@ -110,10 +117,22 @@ void Window::PollEvents() const noexcept {
     glfwPollEvents();
 }
 
+void Window::OnWindowFocus(int focused) noexcept {
+    _is_focused = (focused == GLFW_TRUE);
+    _is_focus_changed = true;
+}
+
 void Window::OnBufferResize(int width, int height) noexcept {
-    _window_state.width = width;
-    _window_state.height = height;
-    _window_state.resized = true;
+    _window_size_state.width = width;
+    _window_size_state.height = height;
+    _window_size_state.resized = true;
+}
+
+void Window::WindowFocusCallback(GLFWwindow *window, int focused) noexcept {
+    auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
+    if(ctx && ctx->window) {
+        ctx->window->OnWindowFocus(focused);
+    }
 }
 
 void Window::FramebufferSizeCallback(GLFWwindow *window, int width, int height) noexcept {
@@ -126,8 +145,7 @@ void Window::FramebufferSizeCallback(GLFWwindow *window, int width, int height) 
     }
 }
 
-void Window::KeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods) noexcept
-{
+void Window::KeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods) noexcept {
     auto* const ctx = static_cast<WindowInputContext*>(glfwGetWindowUserPointer(window));
     if(ctx && ctx->keyboard) {
         ctx->keyboard->HandleKey(static_cast<void*>(window), key, scancode, action, mods);

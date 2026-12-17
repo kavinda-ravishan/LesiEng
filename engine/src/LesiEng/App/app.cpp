@@ -12,6 +12,7 @@ App::App(const int width, const int height, const char* name) {
     _window = std::make_shared<Window>(width, height, name);
     _graphics = std::make_shared<Graphics>(width, height, _window);
     _imgui_layer = std::make_unique<ImGUILayer>(_window, _graphics);
+    _timer = std::make_unique<GameTimer>();
 }
 
 App::~App() {
@@ -19,42 +20,17 @@ App::~App() {
 }
 
 void App::Go() {
-    Keyboard& keyboard = _window->GetKeyboard();
-    Mouse& mouse = _window->GetMouse();
-
-    GameTimer timer{};
-    timer.Reset();
+    _timer->Reset();
 
     // Loop until the user closes the window
     while (!_window->WindowShouldClose()) {
-        timer.Tick();
+        _timer->Tick();
 
-        // Poll for and process events
-        _window->PollEvents();
-
-        if(_window->IsResized()) {
-            _window->ResetWindowResizedState();
-            const auto& window_state = _window->GetWindowState();
-            _graphics->OnResize(window_state.width, window_state.height);
-        }
-
-        {
-            constexpr char pause_key{' '};
-            if(keyboard.KeyIsPressedNR(pause_key)) {
-                _paused = !_paused;
-
-                if(_paused) {
-                    timer.Stop();
-                } else {
-                    timer.Start();
-                }
-
-                Logger::Log(std::format("Paused: {}", _paused));
-            }
-        }
+        ProcessEvents();
+        ProcessInput();
 
         if(!_paused) {
-            const float t = timer.TotalTime();
+            const float t = _timer->TotalTime();
             const float r = 0.5f + 0.5f * sinf(t * 1.0f);
             const float g = 0.5f + 0.5f * sinf(t * 1.0f + 2.094f); // +120°
             const float b = 0.5f + 0.5f * sinf(t * 1.0f + 4.188f); // +240°
@@ -69,7 +45,46 @@ void App::Go() {
             Sleep(100);
         }
 
-        keyboard.Clear();
-        mouse.Clear();
+        _window->Reset();
+    }
+}
+
+void App::ProcessEvents() {
+    // Poll for and process events
+    _window->PollEvents();
+
+    if(_window->IsResized()) {
+        const auto& window_size_state = _window->GetWindowSizeState();
+        _graphics->OnResize(window_size_state.width, window_size_state.height);
+    }
+
+    if(_window->IsFocusChanged()) {
+        if(!_paused && !_window->IsFocused()) {
+            _paused = true;
+            _paused_by_window_focus = true;
+            _timer->Stop();
+        } else if(_paused_by_window_focus && _window->IsFocused()) {
+            _paused = false;
+            _paused_by_window_focus = false;
+            _timer->Start();
+        }
+    }
+}
+
+void App::ProcessInput() {
+    Keyboard& keyboard = _window->GetKeyboard();
+    Mouse& mouse = _window->GetMouse();
+
+    constexpr char pause_key{' '};
+    if(keyboard.KeyIsPressedNR(pause_key)) {
+        _paused = !_paused;
+
+        if(_paused) {
+            _timer->Stop();
+        } else {
+            _timer->Start();
+        }
+
+        Logger::Log(std::format("Paused: {}", _paused));
     }
 }

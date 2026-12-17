@@ -18,7 +18,7 @@ public:
     // no repeats
     bool KeyIsPressedNR(unsigned char keycode) const noexcept;
 
-    void Clear() noexcept;
+    void Reset() noexcept;
 
 private:
     void HandleKey(void* window, int key, int scancode, int action, int mods) noexcept;

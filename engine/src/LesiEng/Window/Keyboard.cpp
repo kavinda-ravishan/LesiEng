@@ -18,7 +18,7 @@ bool Keyboard::KeyIsPressedNR(unsigned char keycode) const noexcept {
     return _keystates_nr[keycode];
 }
 
-void Keyboard::Clear() noexcept {
+void Keyboard::Reset() noexcept {
     _key_nr = '\0';
     _keystates_nr.reset();
 }
