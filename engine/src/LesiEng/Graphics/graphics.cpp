@@ -350,7 +350,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     );
     
     // Transition the resource from its initial state to be used as a depth buffer.
-    const auto barrier_common2epth = 
+    const auto barrier_common2depth = 
     CD3DX12_RESOURCE_BARRIER::Transition(
         _depth_stencil_buffer.Get(),
         D3D12_RESOURCE_STATE_COMMON,
@@ -358,10 +358,10 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     );
     _command_list->ResourceBarrier(
         1, 
-        &barrier_common2epth
+        &barrier_common2depth
     );
 
-    // ==================== Execute the resize commands ====================
+    // ==================== Execute the Init+Resize/Resize commands ====================
     ThrowIfFailedGfx(
         _command_list->Close()
     );
@@ -369,7 +369,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
     _command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
 
-	// Wait until resize is complete.
+	// Wait until Init+Resize/Resize is complete.
 	WaitForGpu();
 
     // Update the viewport transform to cover the client area.
@@ -488,7 +488,7 @@ void Graphics::CreateSwapChain(const int client_width, const int client_height) 
 }
 
 void Graphics::CreateRtvAndDsvDescriptorHeaps() {
-     D3D12_DESCRIPTOR_HEAP_DESC rtv_heap_desc;
+    D3D12_DESCRIPTOR_HEAP_DESC rtv_heap_desc;
     rtv_heap_desc.NumDescriptors = _swap_chain_buffer_count;
     rtv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
     rtv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
