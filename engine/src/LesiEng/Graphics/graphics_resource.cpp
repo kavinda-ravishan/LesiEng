@@ -12,7 +12,12 @@ ID3D12GraphicsCommandList *GraphicsResource::GetCommandList(Graphics &graphics) 
     return graphics._command_list.Get();
 }
 
-int GraphicsResource::GetSwapChainBufferCount(Graphics &graphics) noexcept {
+int GraphicsResource::GetNumFramesInFlight(Graphics &graphics) noexcept {
+    return graphics._num_frames_in_flight;
+}
+
+int GraphicsResource::GetSwapChainBufferCount(Graphics &graphics) noexcept
+{
     return graphics._swap_chain_buffer_count;
 }
 

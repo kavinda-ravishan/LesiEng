@@ -36,7 +36,7 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     ImGui_ImplDX12_InitInfo init_info{};
     init_info.Device = GetDevice(*graphics);
     init_info.CommandQueue = GetCommandQueue(*graphics);
-    init_info.NumFramesInFlight = GetSwapChainBufferCount(*graphics);
+    init_info.NumFramesInFlight = GetNumFramesInFlight(*graphics);
     init_info.RTVFormat = GetBackBufferFormat(*graphics);
     init_info.DSVFormat = GetDepthStencilFormat(*graphics);
     init_info.SrvDescriptorHeap = _imgui_srv_heap.Get();

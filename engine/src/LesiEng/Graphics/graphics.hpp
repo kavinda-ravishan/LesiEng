@@ -49,7 +49,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
     Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
 
-    static const int _swap_chain_buffer_count{2};
+    static constexpr int _num_frames_in_flight{1};
+    static constexpr int _swap_chain_buffer_count{2};
     int _curr_back_buffer{0};
     Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count]{};
     Microsoft::WRL::ComPtr<ID3D12Resource> _depth_stencil_buffer{};
