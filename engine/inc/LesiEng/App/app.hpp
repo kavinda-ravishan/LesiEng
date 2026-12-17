@@ -1,15 +1,13 @@
 #pragma once
 #include <memory>
+#include <LesiEng/Core/macros.hpp>
 
 class App final {
 public:
     App(const int width, const int height, const char* name);
     ~App();
 
-    App(const App&) = delete;
-    App(App&&) = delete;
-    App& operator=(const App&) = delete;
-    App& operator=(App&&) = delete;
+    DISABLE_COPY_AND_MOVE(App);
 
     void Go();
 

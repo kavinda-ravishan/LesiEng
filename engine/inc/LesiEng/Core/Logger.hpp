@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <LesiEng/Core/macros.hpp>
 
 #define LOG_LEVELS \
     X(Info) \
@@ -15,10 +16,7 @@ public:
     };
 
 public:
-    Logger(const Logger&) = delete;
-    Logger(Logger&&) = delete;
-    Logger& operator=(const Logger&) = delete;
-    Logger& operator=(Logger&&) = delete;
+    DISABLE_COPY_AND_MOVE(Logger);
 
     static Logger& Get() noexcept;
     static void Log(const std::string msg, const Level level = Logger::Level::Info) noexcept;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Graphics/graphics_resource.hpp>
 
 class ImGUILayer final : public GraphicsResource {
@@ -8,10 +9,7 @@ public:
     ImGUILayer(const std::shared_ptr<const class Window> window, const std::shared_ptr<class Graphics> graphics);
     ~ImGUILayer();
 
-    ImGUILayer(const ImGUILayer&) = delete;
-    ImGUILayer(ImGUILayer&&) = delete;
-    ImGUILayer& operator=(const ImGUILayer&) = delete;
-    ImGUILayer& operator=(ImGUILayer&&) = delete;
+    DISABLE_COPY_AND_MOVE(ImGUILayer);
 
     void BeginImGuiFrame();
     void RenderImGui();

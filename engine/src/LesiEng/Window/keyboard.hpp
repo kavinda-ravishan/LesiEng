@@ -1,5 +1,6 @@
 #pragma once
 #include <bitset>
+#include <LesiEng/Core/macros.hpp>
 
 class Keyboard final {
     friend class Window;
@@ -8,10 +9,7 @@ public:
     Keyboard() = default;
     ~Keyboard() = default;
 
-    Keyboard(const Keyboard&) = delete;
-    Keyboard(Keyboard&&) = delete;
-    Keyboard& operator=(const Keyboard&) = delete;
-    Keyboard& operator=(Keyboard&&) = delete;
+    DISABLE_COPY_AND_MOVE(Keyboard);
 
     char GetCharKey() const noexcept;
     bool KeyIsPressed(unsigned char keycode) const noexcept;

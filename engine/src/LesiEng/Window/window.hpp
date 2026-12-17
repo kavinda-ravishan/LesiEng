@@ -1,4 +1,5 @@
 #pragma once
+#include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Window/mouse.hpp>
 #include <LesiEng/Window/keyboard.hpp>
 
@@ -21,10 +22,7 @@ public:
     Window(const int width, const int height, const char* name);
     ~Window();
 
-    Window(const Window&) = delete;
-    Window(Window&&) = delete;
-    Window& operator=(const Window&) = delete;
-    Window& operator=(Window&&) = delete;
+    DISABLE_COPY_AND_MOVE(Window);
 
     const bool& IsResized() const noexcept;
 

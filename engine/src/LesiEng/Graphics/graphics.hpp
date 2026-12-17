@@ -2,6 +2,7 @@
 #include <wrl/client.h>
 #include <LesiEng/Graphics/lesi_dxgi.h>
 #include <directx/d3d12.h>
+#include <LesiEng/Core/macros.hpp>
 #include <memory>
 
 class Graphics final {
@@ -11,10 +12,7 @@ public:
     Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window);
     ~Graphics();
 
-    Graphics(const Graphics&) = delete;
-    Graphics(Graphics&&) = delete;
-    Graphics& operator=(const Graphics&) = delete;
-    Graphics& operator=(Graphics&&) = delete;
+    DISABLE_COPY_AND_MOVE(Graphics);
 
     void BeginFrame(float r, float g, float b, float a = 1.0f);
     void Draw();
