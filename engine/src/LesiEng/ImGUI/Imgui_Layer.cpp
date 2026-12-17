@@ -3,6 +3,7 @@
 #include <LesiEng/ImGUI/Core/imgui_impl_dx12.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/window.hpp>
+#include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_Layer.hpp>
 
@@ -16,7 +17,9 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     descriptor_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     descriptor_heap_desc.NumDescriptors = 1;
     descriptor_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-    GetDevice(*graphics)->CreateDescriptorHeap(&descriptor_heap_desc, IID_PPV_ARGS(&_imgui_srv_heap));
+	ThrowIfFailedGfx(
+		GetDevice(*graphics)->CreateDescriptorHeap(&descriptor_heap_desc, IID_PPV_ARGS(&_imgui_srv_heap))
+	);
 
     // 2. Setup ImGui context
     IMGUI_CHECKVERSION();
@@ -27,15 +30,15 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     ImGui::StyleColorsDark();
 
     // 3. Initialize Platform and Renderer backends
-    // Pass 'true' to install GLFW callbacks (chains with your existing Window callbacks)
+    // Pass 'true' to install GLFW callbacks (chains with existing Window callbacks)
     ImGui_ImplGlfw_InitForOther(window->GetGLFWWindowHandle(), false);
 
     ImGui_ImplDX12_InitInfo init_info{};
     init_info.Device = GetDevice(*graphics);
     init_info.CommandQueue = GetCommandQueue(*graphics);
-    init_info.NumFramesInFlight = 2; // FrameCount; // Match your swap chain buffer count
-    init_info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM; // Match your backbuffer format
-    init_info.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+    init_info.NumFramesInFlight = GetSwapChainBufferCount(*graphics);
+    init_info.RTVFormat = GetBackBufferFormat(*graphics);
+    init_info.DSVFormat = GetDepthStencilFormat(*graphics);
     init_info.SrvDescriptorHeap = _imgui_srv_heap.Get();
     init_info.LegacySingleSrvCpuDescriptor = _imgui_srv_heap->GetCPUDescriptorHandleForHeapStart();
     init_info.LegacySingleSrvGpuDescriptor = _imgui_srv_heap->GetGPUDescriptorHandleForHeapStart();

@@ -11,3 +11,15 @@ ID3D12CommandQueue *GraphicsResource::GetCommandQueue(Graphics &graphics) noexce
 ID3D12GraphicsCommandList *GraphicsResource::GetCommandList(Graphics &graphics) noexcept {
     return graphics._command_list.Get();
 }
+
+int GraphicsResource::GetSwapChainBufferCount(Graphics &graphics) noexcept {
+    return graphics._swap_chain_buffer_count;
+}
+
+DXGI_FORMAT GraphicsResource::GetBackBufferFormat(Graphics &graphics) noexcept {
+    return graphics._back_buffer_format;
+}
+
+DXGI_FORMAT GraphicsResource::GetDepthStencilFormat(Graphics &graphics) noexcept {
+    return graphics._depth_stencil_format;
+}
