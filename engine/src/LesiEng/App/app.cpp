@@ -40,9 +40,8 @@ void App::Go() {
 
         {
             constexpr char pause_key{' '};
-            if(_ready_to_change_paused_state && keyboard.KeyIsPressed(pause_key)) {
+            if(keyboard.KeyIsPressedNR(pause_key)) {
                 _paused = !_paused;
-                _ready_to_change_paused_state = false;
 
                 if(_paused) {
                     timer.Stop();
@@ -51,8 +50,6 @@ void App::Go() {
                 }
 
                 Logger::Log(std::format("Paused: {}", _paused));
-            } else if(!keyboard.KeyIsPressed(pause_key)) {
-                _ready_to_change_paused_state = true;
             }
         }
 

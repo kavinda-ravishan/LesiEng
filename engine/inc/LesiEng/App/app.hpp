@@ -17,5 +17,4 @@ private:
     std::unique_ptr<class ImGUILayer> _imgui_layer{};
 
     bool _paused{false};
-    bool _ready_to_change_paused_state{true};
 };

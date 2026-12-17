@@ -12,7 +12,11 @@ public:
     DISABLE_COPY_AND_MOVE(Keyboard);
 
     char GetCharKey() const noexcept;
+    // no repeats
+    char GetCharKeyNR() const noexcept;
     bool KeyIsPressed(unsigned char keycode) const noexcept;
+    // no repeats
+    bool KeyIsPressedNR(unsigned char keycode) const noexcept;
 
     void Clear() noexcept;
 
@@ -24,5 +28,7 @@ private:
     static constexpr unsigned int _s_n_keys{ 256u };
     
     char _key{'\0'};
-    std::bitset<_s_n_keys> _keystates{};
+    char _key_nr{'\0'};
+    std::bitset<_s_n_keys> _keystates{}; // no repeats
+    std::bitset<_s_n_keys> _keystates_nr{}; // no repeats
 };
