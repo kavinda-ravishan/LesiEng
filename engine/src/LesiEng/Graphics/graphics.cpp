@@ -271,6 +271,9 @@ void Graphics::OnResize(const int client_width, const int client_height) {
 
     Logger::Log("Window resized: " + std::to_string(client_width) + ", " + std::to_string(client_height));
 
+    _client_width = client_width;
+    _client_height = client_height;
+
     // Blocks the CPU until the GPU finishes all pending work, before changing any resources
 	WaitForGpu();
 
@@ -381,6 +384,20 @@ void Graphics::OnResize(const int client_width, const int client_height) {
 	_screen_viewport.MaxDepth = 1.0f;
 
     _scissor_rect = {0, 0, client_width, client_height};
+}
+
+bool Graphics::Get4xMsaaState() const noexcept {
+    return _4x_msaa_state;
+}
+
+void Graphics::Set4xMsaaState(const bool value) {
+    if(_4x_msaa_state != value) {
+        _4x_msaa_state = value;
+
+        // Recreate the swapchain and buffers with new multisample settings.
+        CreateSwapChain(_client_width, _client_height);
+        OnResize(_client_width, _client_height);
+    }
 }
 
 void Graphics::WaitForGpu() {

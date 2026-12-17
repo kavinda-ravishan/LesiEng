@@ -10,11 +10,11 @@ char Keyboard::GetCharKeyNR() const noexcept {
     return _key_nr;
 }
 
-bool Keyboard::KeyIsPressed(unsigned char keycode) const noexcept {
+bool Keyboard::KeyIsPressed(unsigned int keycode) const noexcept {
     return _keystates[keycode];
 }
 
-bool Keyboard::KeyIsPressedNR(unsigned char keycode) const noexcept {
+bool Keyboard::KeyIsPressedNR(unsigned int keycode) const noexcept {
     return _keystates_nr[keycode];
 }
 
@@ -36,8 +36,6 @@ void Keyboard::HandleKey(void *window, int key, int scancode, int action, int mo
         glfwSetWindowShouldClose(glfw_window, GLFW_TRUE);
     }
     
-    if(key >= _s_n_keys) return;
-
     if(GLFW_PRESS == action) _keystates[key] = _keystates_nr[key] = true;
     if(GLFW_RELEASE == action) _keystates[key] = _keystates_nr[key] = false;
 }

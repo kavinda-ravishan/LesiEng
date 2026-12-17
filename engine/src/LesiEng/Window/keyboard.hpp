@@ -14,9 +14,9 @@ public:
     char GetCharKey() const noexcept;
     // no repeats
     char GetCharKeyNR() const noexcept;
-    bool KeyIsPressed(unsigned char keycode) const noexcept;
+    bool KeyIsPressed(unsigned int keycode) const noexcept;
     // no repeats
-    bool KeyIsPressedNR(unsigned char keycode) const noexcept;
+    bool KeyIsPressedNR(unsigned int keycode) const noexcept;
 
     void Reset() noexcept;
 
@@ -25,7 +25,7 @@ private:
     void HandleChar(void* window, unsigned int codepoint) noexcept;
 
 private:
-    static constexpr unsigned int _s_n_keys{ 256u };
+    static constexpr unsigned int _s_n_keys{ 512 };
     
     char _key{'\0'};
     char _key_nr{'\0'};

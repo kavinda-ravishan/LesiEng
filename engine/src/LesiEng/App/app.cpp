@@ -1,4 +1,5 @@
 #include <format>
+#include <GLFW/glfw3.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
@@ -75,7 +76,7 @@ void App::ProcessInput() {
     Keyboard& keyboard = _window->GetKeyboard();
     Mouse& mouse = _window->GetMouse();
 
-    constexpr char pause_key{' '};
+    constexpr unsigned int pause_key{GLFW_KEY_SPACE};
     if(keyboard.KeyIsPressedNR(pause_key)) {
         _paused = !_paused;
 
@@ -86,5 +87,10 @@ void App::ProcessInput() {
         }
 
         Logger::Log(std::format("Paused: {}", _paused));
+    }
+
+    constexpr unsigned int msaa_4x_state_change_key{GLFW_KEY_F2};
+    if(keyboard.KeyIsPressedNR(msaa_4x_state_change_key)) {
+        _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
     }
 }

@@ -19,8 +19,11 @@ public:
     void EndFrame();
 	void WaitForGpu();
     
-    void OnResize(const int client_width, const int client_height); 
-    
+    void OnResize(const int client_width, const int client_height);
+
+    bool Get4xMsaaState() const noexcept;
+    void Set4xMsaaState(const bool value);
+
 private:
     void CreateCommandObjects();
     void CreateSwapChain(const int client_width, const int client_height);
@@ -38,6 +41,8 @@ private:
 
 private:
     const std::shared_ptr<const class Window> _window{};
+    int _client_width{};
+    int _client_height{};
 
     const D3D_FEATURE_LEVEL _feature_level{D3D_FEATURE_LEVEL_11_0};
     const DXGI_FORMAT _back_buffer_format{DXGI_FORMAT_R8G8B8A8_UNORM};
