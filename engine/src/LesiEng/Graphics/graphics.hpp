@@ -2,8 +2,9 @@
 #include <wrl/client.h>
 #include <LesiEng/Graphics/lesi_dxgi.h>
 #include <directx/d3d12.h>
-#include <LesiEng/Core/macros.hpp>
 #include <memory>
+#include <LesiEng/Core/macros.hpp>
+#include <LesiEng/Core/color.hpp>
 
 class Graphics final {
     friend class GraphicsResource;
@@ -14,7 +15,7 @@ public:
 
     DISABLE_COPY_AND_MOVE(Graphics);
 
-    void BeginFrame(float r, float g, float b, float a = 1.0f);
+    void BeginFrame(const ColorRGBA color);
     void Draw();
     void EndFrame();
 	void WaitForGpu();

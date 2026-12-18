@@ -1,6 +1,8 @@
 #include <format>
 #include <GLFW/glfw3.h>
 #include <LesiEng/Core/logger.hpp>
+#include <LesiEng/Core/math.hpp>
+#include <LesiEng/Core/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
@@ -23,6 +25,8 @@ App::~App() {
 void App::Go() {
     _timer->Reset();
 
+    ColorRGBA background_color{};
+
     // Loop until the user closes the window
     while (!_window->WindowShouldClose()) {
         _timer->Tick();
@@ -32,11 +36,11 @@ void App::Go() {
 
         if(!_paused) {
             const float t = _timer->TotalTime();
-            const float r = 0.5f + 0.5f * sinf(t * 1.0f);
-            const float g = 0.5f + 0.5f * sinf(t * 1.0f + 2.094f); // +120°
-            const float b = 0.5f + 0.5f * sinf(t * 1.0f + 4.188f); // +240°
+            background_color.R() = 0.5f + 0.5f * sinf(t * 1.0f);
+            background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(120.0f));
+            background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(240.0f));
 
-            _graphics->BeginFrame(r, g, b);
+            _graphics->BeginFrame(background_color);
             _imgui_layer->BeginImGuiFrame();
             ImGUILayer::ShowPerformanceWindow();
             _graphics->Draw();

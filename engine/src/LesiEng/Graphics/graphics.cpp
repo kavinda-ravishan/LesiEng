@@ -204,7 +204,7 @@ Graphics::~Graphics() {
     Logger::Log("Graphics destroyed");
 }
 
-void Graphics::BeginFrame(float r, float g, float b, float a) {
+void Graphics::BeginFrame(const ColorRGBA color) {
     // Reuse the memory associated with command recording.
     // We can only reset when the associated command lists have finished execution on the GPU.
 	ThrowIfFailedGfx(_command_list_alloc->Reset());
@@ -231,8 +231,7 @@ void Graphics::BeginFrame(float r, float g, float b, float a) {
 	_command_list->OMSetRenderTargets(1, &render_target_descriptor, true, &depth_stencil_descriptor);
 
     // Clear the back buffer and depth buffer.
-    const float clear_color[] = { r, g, b, a };
-	_command_list->ClearRenderTargetView(CurrentBackBufferView(), clear_color, 0, nullptr);
+	_command_list->ClearRenderTargetView(CurrentBackBufferView(), color.Data(), 0, nullptr);
 	_command_list->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 }
 
