@@ -35,3 +35,9 @@ target_link_libraries(${LESI_ENG_LIB_TARGET} PRIVATE
     d3d12
     glfw
 )
+
+if(MSVC)
+    target_compile_options(${LESI_ENG_LIB_TARGET} PRIVATE /fp:fast)
+else()
+    target_compile_options(${LESI_ENG_LIB_TARGET} PRIVATE -ffast-math)
+endif()

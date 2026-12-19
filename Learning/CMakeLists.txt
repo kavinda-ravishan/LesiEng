@@ -1,0 +1,33 @@
+set(LESI_LEARN_INC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Inc)
+set(LESI_LEARN_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Src)
+
+file(GLOB_RECURSE LESI_LEARN_SOURCES CONFIGURE_DEPENDS 
+    "${LESI_LEARN_SRC_DIR}/*.cpp"
+)
+
+file(GLOB_RECURSE LESI_LEARN_HEADERS CONFIGURE_DEPENDS
+    "${LESI_LEARN_INC_DIR}/*.h"
+    "${LESI_LEARN_INC_DIR}/*.hpp"
+)
+
+add_library(${LESI_LEARN_LIB_TARGET} STATIC 
+    ${LESI_LEARN_SOURCES}
+    ${LESI_LEARN_HEADERS}
+)
+
+source_group(TREE ${LESI_LEARN_SRC_DIR} PREFIX "Source Files"
+    FILES ${LESI_LEARN_SOURCES})
+
+source_group(TREE ${LESI_LEARN_INC_DIR} PREFIX "Header Files"
+    FILES ${LESI_LEARN_HEADERS})
+
+target_include_directories(${LESI_LEARN_LIB_TARGET} 
+    PUBLIC ${LESI_LEARN_INC_DIR}
+    PRIVATE ${LESI_LEARN_SRC_DIR}
+)
+
+if(MSVC)
+    target_compile_options(${LESI_LEARN_LIB_TARGET} PRIVATE /fp:fast)
+else()
+    target_compile_options(${LESI_LEARN_LIB_TARGET} PRIVATE -ffast-math)
+endif()

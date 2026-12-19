@@ -15,10 +15,6 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX "Source Files"
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX "Header Files"
     FILES ${LESI_APP_HEADERS})
 
-target_include_directories(${LESI_ENG_LIB_TARGET} 
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
 add_executable(${LESI_APP_TARGET} ${LESI_APP_SOURCES})
 
-target_link_libraries(${LESI_APP_TARGET} PRIVATE ${LESI_ENG_LIB_TARGET})
+target_link_libraries(${LESI_APP_TARGET} PRIVATE ${LESI_LEARN_LIB_TARGET} ${LESI_ENG_LIB_TARGET})

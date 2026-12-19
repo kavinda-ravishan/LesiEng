@@ -1,3 +1,6 @@
+#define ENABLE_LESI_ENGINE_RUN 0
+
+#if ENABLE_LESI_ENGINE_RUN == 1
 #include <exception>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/App/app.hpp>
@@ -18,3 +21,10 @@ int main(void) {
 
     return EXIT_SUCCESS;
 }
+#else
+#include <Learn/learn.hpp>
+int main() {
+    Learn();
+    return 0;
+}
+#endif // ENABLE_LESI_ENGINE_RUN 1

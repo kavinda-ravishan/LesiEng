@@ -17,6 +17,10 @@ set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(ThirdPartyLibs\\glfw-3.5.1)
 
+# Lesi Learn
+set(LESI_LEARN_LIB_TARGET lesi_learn)
+add_subdirectory(Learning)
+
 # Lesi Lib
 set(LESI_ENG_LIB_TARGET lesi_eng)
 add_subdirectory(Engine)
