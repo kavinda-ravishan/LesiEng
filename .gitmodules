@@ -1,0 +1,6 @@
+[submodule "external/glfw-3.5.1"]
+	path = external/glfw-3.5.1
+	url = https://github.com/glfw/glfw
+[submodule "external/DirectX-Headers-1.621.0"]
+	path = external/DirectX-Headers-1.621.0
+	url = https://github.com/microsoft/DirectX-Headers
