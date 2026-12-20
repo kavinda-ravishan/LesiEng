@@ -3,6 +3,25 @@
 #include <format>
 #include <iostream>
 
+std::ostream& XM_CALLCONV operator<<(std::ostream& os, DirectX::FXMVECTOR v) {
+  DirectX::XMFLOAT3 dest;
+  DirectX::XMStoreFloat3(&dest, v);
+  os << "(" << dest.x << ", " << dest.y << ", " << dest.z << ", " << dest.z << ")";
+  return os;
+}
+
+std::ostream& XM_CALLCONV operator<<(std::ostream& os, DirectX::FXMMATRIX m) {
+    for (int i = 0; i < 4; ++i) {
+        os << DirectX::XMVectorGetX(m.r[i]) << "\t";
+        os << DirectX::XMVectorGetY(m.r[i]) << "\t";
+        os << DirectX::XMVectorGetZ(m.r[i]) << "\t";
+        os << DirectX::XMVectorGetW(m.r[i]);
+        os << "\n";
+    }
+    return os;
+}
+
+namespace vector_algebra {
 // NOTE:
 // You can have non-XMVECTOR parameters between XMVECTOR parameters. The 
 // same rules apply and the XMVECTOR parameters are counted as if the non-XMVECTOR 
@@ -12,7 +31,7 @@
 // The rules for passing XMVECTOR parameters apply to “input" parameters. “Output" 
 // XMVECTOR parameters (XMVECTOR& or XMVECTOR*) will not use the SSE/SSE2 registers 
 // and so will be treated like non-XMVECTOR parameters.
-static inline DirectX::XMMATRIX XM_CALLCONV RulesForPassingXMVectorParameters(
+static inline void XM_CALLCONV RulesForPassingXMVectorParameters(
   DirectX::FXMVECTOR arg_1, // first 3 FXMVECTOR
   DirectX::FXMVECTOR arg_2, // first 3 FXMVECTOR
   DirectX::FXMVECTOR arg_3, // first 3 FXMVECTOR
@@ -88,13 +107,6 @@ static inline void XMMath() {
 
     // It also defi nes min/max functions:
     std::cout << std::format("Min: {}, Max: {}\n", DirectX::XMMin(1, 2), DirectX::XMMax(1, 2));
-}
-
-std::ostream& XM_CALLCONV operator<<(std::ostream& os, DirectX::FXMVECTOR v) {
-  DirectX::XMFLOAT3 dest;
-  DirectX::XMStoreFloat3(&dest, v);
-  os << "(" << dest.x << ", " << dest.y << ", " << dest.z << ", " << dest.z << ")";
-  return os;
 }
 
 static inline void XMVecSetterFunctions() {
@@ -254,6 +266,93 @@ static inline void XMVecExercises() {
     std::cout << "XMVectorMin(p, v       = " << DirectX::XMVectorMin(p, v) << "\n";
     std::cout << "XMVectorMax(p, v)      = " << DirectX::XMVectorMax(p, v) << "\n";
 }
+} // namespace vector_algebra
+
+namespace matrix_algebra {
+
+static inline void XM_CALLCONV RulesForPassingXMMatrixParameters(
+DirectX::FXMMATRIX arg_1, // first FXMMATRIX
+DirectX::CXMMATRIX arg_2  // Any additional CXMMATRIX
+) {}
+
+class RulesForPassingXMMatrixParametersToConstructor {
+public:
+    // do not use the annotation XM_CALLCONV for constructors 
+    RulesForPassingXMMatrixParametersToConstructor(
+        DirectX::CXMMATRIX arg_1 // Use CXMMATRIX for all matrix arguments
+    ) {}
+};
+
+static inline void XMMatLoadStore() {
+    DirectX::XMMATRIX xm_mat = DirectX::XMMatrixSet(
+        1.1f, 1.2f, 1.3f, 1.4f, 
+        2.1f, 2.2f, 2.3f, 2.4f, 
+        3.1f, 3.2f, 3.3f, 3.4f, 
+        4.1f, 4.2f, 4.3f, 4.4f
+    );
+
+    // Just as we use XMFLOAT2 (2D), XMFLOAT3 (3D), and XMFLOAT4 (4D) when storing 
+    // vectors in a class, it is recommended, by the DirectXMath documentation to use 
+    // the XMFLOAT4X4 type to store matrices as class data members.
+    DirectX::XMFLOAT4X4 xm_mat_4x4{};
+    DirectX::XMStoreFloat4x4(&xm_mat_4x4, xm_mat);
+
+    DirectX::XMMATRIX xm_mat_2 = DirectX::XMLoadFloat4x4(&xm_mat_4x4);
+
+    std::cout << xm_mat_2;
+}
+
+static inline void XMMatFunctions() {
+
+    DirectX::XMMATRIX xm_mat_i = DirectX::XMMatrixIdentity();
+    std::cout << "Identity:\n" << xm_mat_i;
+
+    std::cout << "Is Identity: " << DirectX::XMMatrixIsIdentity(xm_mat_i) << "\n";
+
+    DirectX::XMMATRIX xm_mat = DirectX::XMMatrixSet(
+        1.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 2.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 4.0f, 0.0f,
+        1.0f, 2.0f, 3.0f, 1.0f
+    );
+
+    std::cout << "Transpose of xm_mat:\n" << DirectX::XMMatrixTranspose(xm_mat);
+
+    DirectX::XMVECTOR dets = DirectX::XMMatrixDeterminant(xm_mat);
+    std::cout << "Dets: " << dets << "\n";
+
+    DirectX::XMMATRIX xm_mat_inv = DirectX::XMMatrixInverse(&dets, xm_mat);
+    std::cout << "Inverse:\n" << xm_mat_inv;
+
+    DirectX::XMMATRIX xm_mat_mul_xm_mat_inv = DirectX::XMMatrixMultiply(xm_mat, xm_mat_inv);
+    std::cout << "xm_mat x xm_mat_inv:\n" << xm_mat_mul_xm_mat_inv;
+}
+
+static inline void XMMatExercises() {
+    DirectX::XMMATRIX A(
+        1.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 2.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 4.0f, 0.0f,
+        1.0f, 2.0f, 3.0f, 1.0f
+    );
+
+    DirectX::XMMATRIX B = DirectX::XMMatrixIdentity();
+
+    DirectX::XMMATRIX C = A * B;
+    DirectX::XMMATRIX D = DirectX::XMMatrixTranspose(A);
+    DirectX::XMVECTOR det = DirectX::XMMatrixDeterminant(A);
+    DirectX::XMMATRIX E = DirectX::XMMatrixInverse(&det, A);
+    DirectX::XMMATRIX F = A * E;
+
+    std::cout << "A = " << "\n" << A << "\n";
+    std::cout << "B = " << "\n" << B << "\n";
+    std::cout << "C = A*B = " << "\n" << C << "\n";
+    std::cout << "D = transpose(A) = " << "\n" << D << "\n";
+    std::cout << "det = determinant(A) = " << det << "\n" << "\n";
+    std::cout << "E = inverse(A) = " << "\n" << E << "\n";
+    std::cout << "F = A*E = " << "\n" << F << "\n";
+}
+} // namespace matrix_algebra
 
 void Learn() {
 
@@ -265,13 +364,17 @@ void Learn() {
         return;
     }
 
-    XMVecLoadStore();
-    XMVecConst();
-    XMVecInt();
-    XMMath();
-    XMVecSetterFunctions();
-    XMVecFunctions();
-    XMVecFunctionsFastLessAcc();
-    XMVecFloatingPointError();
-    XMVecExercises();
+    vector_algebra::XMVecLoadStore();
+    vector_algebra::XMVecConst();
+    vector_algebra::XMVecInt();
+    vector_algebra::XMMath();
+    vector_algebra::XMVecSetterFunctions();
+    vector_algebra::XMVecFunctions();
+    vector_algebra::XMVecFunctionsFastLessAcc();
+    vector_algebra::XMVecFloatingPointError();
+    vector_algebra::XMVecExercises();
+
+    matrix_algebra::XMMatLoadStore();
+    matrix_algebra::XMMatFunctions();
+    matrix_algebra::XMMatExercises();
 }
