@@ -354,6 +354,51 @@ static inline void XMMatExercises() {
 }
 } // namespace matrix_algebra
 
+namespace transformations {
+
+    static inline void XMTransformationFunctions() {
+        // // Constructs a scaling matrix
+        DirectX::XMMATRIX xm_mat_scale = DirectX::XMMatrixScaling(1.0f, 2.0f, 3.0f);
+        std::cout << "Scale mat [1.0f, 2.0f, 3.0f]:\n" << xm_mat_scale;
+
+        // Constructs a scaling matrix from components in vector
+        DirectX::XMMATRIX xm_mat_scale_2 = DirectX::XMMatrixScalingFromVector(DirectX::XMVECTOR{1.0f, 2.0f, 3.0f});
+        std::cout << "Scale mat XMVECTOR[1.0f, 2.0f, 3.0f]:\n" << xm_mat_scale_2;
+
+        // Constructs a x-axis rotation matrix
+        DirectX::XMMATRIX xm_mat_rot_x_axis_pi = DirectX::XMMatrixRotationX(
+            DirectX::XM_PI // Clockwise angle 'Theta' to rotate
+        );
+        std::cout << "X-axis rotate PI mat:\n" << xm_mat_rot_x_axis_pi;
+
+        // Constructs an arbitrary axis rotation matrix
+        DirectX::XMMATRIX xm_mat_rot_arbitrary_axis_pi = DirectX::XMMatrixRotationAxis(DirectX::XMVECTOR{1.0f, 0.0f, 0.0f}, DirectX::XM_PI);
+        std::cout << "arbitrary axis rotate PI mat:\n" << xm_mat_rot_arbitrary_axis_pi;
+
+        // Constructs a translation matrix
+        DirectX::XMMATRIX xm_mat_translation =DirectX::XMMatrixTranslation(1.0f, 2.0f, 3.0f);
+        std::cout << "Translation mat [1.0f, 2.0f, 3.0f]:\n" << xm_mat_translation;
+
+        // Constructs a translation matrix from components in a vector
+        DirectX::XMMATRIX xm_mat_translation_2 =DirectX::XMMatrixTranslationFromVector(DirectX::XMVECTOR{1.0f, 2.0f, 3.0f});
+        std::cout << "Translation mat XMVECTOR[1.0f, 2.0f, 3.0f]:\n" << xm_mat_translation_2;
+
+        // Combine Scale -> Rotate -> Translate into a single world transform matrix
+        DirectX::XMMATRIX xm_mat_world = xm_mat_scale * xm_mat_rot_x_axis_pi * xm_mat_translation;
+
+        // Transforms a 3D point (assumes w = 1, applies translation, and projects back to w = 1)
+        DirectX::XMVECTOR point = DirectX::XMVectorSet(1.0f, 1.0f, 1.0f, 0.0f); // Input w is ignored
+        DirectX::XMVECTOR transformed_point = DirectX::XMVector3TransformCoord(point, xm_mat_world);
+        std::cout << "Transformed point (Coord) [1, 1, 1]: " << transformed_point << "\n";
+
+        // Transforms a 3D direction/normal (assumes w = 0, ignores translation, returns w = 0)
+        DirectX::XMVECTOR normal = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 1.0f); // Input w is ignored
+        DirectX::XMVECTOR transformed_normal = DirectX::XMVector3TransformNormal(normal, xm_mat_world);
+        std::cout << "Transformed normal (Normal) [0, 1, 0]: " << transformed_normal << "\n";
+    }
+
+} // namespace transformations
+
 void Learn() {
 
     std::cout.setf(std::ios_base::boolalpha);
@@ -364,17 +409,19 @@ void Learn() {
         return;
     }
 
-    vector_algebra::XMVecLoadStore();
-    vector_algebra::XMVecConst();
-    vector_algebra::XMVecInt();
-    vector_algebra::XMMath();
-    vector_algebra::XMVecSetterFunctions();
-    vector_algebra::XMVecFunctions();
-    vector_algebra::XMVecFunctionsFastLessAcc();
-    vector_algebra::XMVecFloatingPointError();
-    vector_algebra::XMVecExercises();
+    // vector_algebra::XMVecLoadStore();
+    // vector_algebra::XMVecConst();
+    // vector_algebra::XMVecInt();
+    // vector_algebra::XMMath();
+    // vector_algebra::XMVecSetterFunctions();
+    // vector_algebra::XMVecFunctions();
+    // vector_algebra::XMVecFunctionsFastLessAcc();
+    // vector_algebra::XMVecFloatingPointError();
+    // vector_algebra::XMVecExercises();
 
-    matrix_algebra::XMMatLoadStore();
-    matrix_algebra::XMMatFunctions();
-    matrix_algebra::XMMatExercises();
+    // matrix_algebra::XMMatLoadStore();
+    // matrix_algebra::XMMatFunctions();
+    // matrix_algebra::XMMatExercises();
+
+    transformations::XMTransformationFunctions();
 }
