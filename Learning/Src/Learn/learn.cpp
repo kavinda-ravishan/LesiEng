@@ -409,19 +409,19 @@ void Learn() {
         return;
     }
 
-    // vector_algebra::XMVecLoadStore();
-    // vector_algebra::XMVecConst();
-    // vector_algebra::XMVecInt();
-    // vector_algebra::XMMath();
-    // vector_algebra::XMVecSetterFunctions();
-    // vector_algebra::XMVecFunctions();
-    // vector_algebra::XMVecFunctionsFastLessAcc();
-    // vector_algebra::XMVecFloatingPointError();
-    // vector_algebra::XMVecExercises();
+    vector_algebra::XMVecLoadStore();
+    vector_algebra::XMVecConst();
+    vector_algebra::XMVecInt();
+    vector_algebra::XMMath();
+    vector_algebra::XMVecSetterFunctions();
+    vector_algebra::XMVecFunctions();
+    vector_algebra::XMVecFunctionsFastLessAcc();
+    vector_algebra::XMVecFloatingPointError();
+    vector_algebra::XMVecExercises();
 
-    // matrix_algebra::XMMatLoadStore();
-    // matrix_algebra::XMMatFunctions();
-    // matrix_algebra::XMMatExercises();
+    matrix_algebra::XMMatLoadStore();
+    matrix_algebra::XMMatFunctions();
+    matrix_algebra::XMMatExercises();
 
     transformations::XMTransformationFunctions();
 }

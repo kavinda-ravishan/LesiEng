@@ -1,4 +1,4 @@
-#define ENABLE_LESI_ENGINE_RUN 0
+#define ENABLE_LESI_ENGINE_RUN 1
 
 #if ENABLE_LESI_ENGINE_RUN == 1
 #include <exception>
