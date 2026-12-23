@@ -1,6 +1,6 @@
 #pragma once
 #include <wrl/client.h>
-#include <LesiEng/Graphics/lesi_dxgi.h>
+#include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3d12.h>
 #include <memory>
 #include <LesiEng/Core/macros.hpp>

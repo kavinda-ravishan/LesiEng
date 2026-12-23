@@ -1,7 +1,7 @@
 #include <comdef.h>
 #include <wrl.h>
 #include <dxgidebug.h>
-#include <LesiEng/Graphics/lesi_dxgi.h>
+#include <LesiEng/Graphics/dxgi.hpp>
 #include <vector>
 #include <LesiEng/Graphics/graphics_except.hpp>
 
