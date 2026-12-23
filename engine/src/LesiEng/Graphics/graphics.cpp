@@ -214,12 +214,12 @@ void Graphics::BeginFrame(const ColorRGBA color) {
     ThrowIfFailedGfx(_command_list->Reset(_command_list_alloc.Get(), nullptr));
 
 	// Indicate a state transition on the resource usage.
-    const auto barrier_p2rt = CD3DX12_RESOURCE_BARRIER::Transition(
+    const auto resource_barrier_p2rt = CD3DX12_RESOURCE_BARRIER::Transition(
         CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_PRESENT, 
         D3D12_RESOURCE_STATE_RENDER_TARGET
     );
-	_command_list->ResourceBarrier(1, &barrier_p2rt);
+	_command_list->ResourceBarrier(1, &resource_barrier_p2rt);
 
     // Set the viewport and scissor rect.  This needs to be reset whenever the command list is reset.
     _command_list->RSSetViewports(1, &_screen_viewport);
@@ -239,12 +239,12 @@ void Graphics::Draw() {}
 
 void Graphics::EndFrame() {
     // Indicate a state transition on the resource usage.
-    const auto barrier_rt2p = CD3DX12_RESOURCE_BARRIER::Transition(
+    const auto resource_barrier_rt2p = CD3DX12_RESOURCE_BARRIER::Transition(
         CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, 
         D3D12_RESOURCE_STATE_PRESENT
     );
-	_command_list->ResourceBarrier(1, &barrier_rt2p);
+	_command_list->ResourceBarrier(1, &resource_barrier_rt2p);
 
     // Done recording commands.
 	ThrowIfFailedGfx(_command_list->Close());
