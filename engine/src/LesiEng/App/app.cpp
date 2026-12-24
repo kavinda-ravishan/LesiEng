@@ -1,13 +1,21 @@
 #include <format>
+#include <numbers>
 #include <GLFW/glfw3.h>
 #include <LesiEng/Core/logger.hpp>
-#include <LesiEng/Core/math.hpp>
 #include <LesiEng/Core/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
 #include <LesiEng/App/app.hpp>
+
+constexpr double pi = std::numbers::pi;
+constexpr float pi_f = std::numbers::pi_v<float>;
+constexpr long double pi_ld = std::numbers::pi_v<long double>;
+template<typename T>
+constexpr T ToRadians(T degrees) noexcept {
+    return degrees * std::numbers::pi_v<T> / T{180};
+}
 
 App::App(const int width, const int height, const char* name) {
     Logger::Log("App initializing");
