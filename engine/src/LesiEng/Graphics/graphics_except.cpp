@@ -4,7 +4,6 @@
 #include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3d12.h>
 #include <LesiEng/Core/logger.hpp>
-
 #include <format>
 #include <vector>
 #include <LesiEng/Graphics/graphics_except.hpp>
