@@ -4,7 +4,7 @@
 #include <directx/d3d12.h>
 #include <memory>
 #include <LesiEng/Core/macros.hpp>
-#include <LesiEng/Core/color.hpp>
+#include <LesiEng/Utils/color.hpp>
 
 class Graphics final {
     friend class GraphicsResource;

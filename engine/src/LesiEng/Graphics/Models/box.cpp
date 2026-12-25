@@ -164,6 +164,8 @@ Box::Box(Graphics &graphics) {
     {
         Microsoft::WRL::ComPtr<ID3DBlob> mvs_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
         Microsoft::WRL::ComPtr<ID3DBlob> mps_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
+        // Microsoft::WRL::ComPtr<ID3DBlob> mvs_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
+        // Microsoft::WRL::ComPtr<ID3DBlob> mps_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
 
         D3D12_INPUT_ELEMENT_DESC input_layout [] {
             {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},

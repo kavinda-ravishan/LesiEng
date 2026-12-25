@@ -1,7 +1,10 @@
 #include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3dx12.h>
 #include <D3Dcompiler.h>
+#include <fstream>
+#include <format>
 #include <LesiEng/Graphics/graphics_except.hpp>
+#include <LesiEng/Utils/utils.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
 
 Microsoft::WRL::ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(
@@ -102,4 +105,24 @@ Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::CompileShader(
     ThrowIfFailedGfxErrBlob(hr, errors.Get());
 
 	return byte_code;
+}
+
+Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::LoadBinary(const std::wstring &filename) {
+    std::ifstream fin(filename, std::ios::binary);
+
+    if(!fin.is_open()) {
+        throw LesiExcept(std::format("Unable to open file {}", lesi_utils::to_string(filename)));
+    }
+
+    fin.seekg(0, std::ios_base::end);
+    std::ifstream::pos_type size = (int)fin.tellg();
+    fin.seekg(0, std::ios_base::beg);
+    
+    Microsoft::WRL::ComPtr<ID3DBlob> blob{};
+    ThrowIfFailedGfx(D3DCreateBlob(size, blob.GetAddressOf()));
+    
+    fin.read((char*)blob->GetBufferPointer(), size);
+    fin.close();
+
+    return blob;
 }

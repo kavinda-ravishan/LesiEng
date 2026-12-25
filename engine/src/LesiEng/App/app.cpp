@@ -2,7 +2,7 @@
 #include <numbers>
 #include <GLFW/glfw3.h>
 #include <LesiEng/Core/logger.hpp>
-#include <LesiEng/Core/color.hpp>
+#include <LesiEng/Utils/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>

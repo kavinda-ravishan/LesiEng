@@ -3,7 +3,7 @@
 #include <dxgidebug.h>
 #include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3d12.h>
-#include <LesiEng/Core/Logger.hpp>
+#include <LesiEng/Core/logger.hpp>
 
 #include <format>
 #include <vector>
