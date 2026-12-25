@@ -12,3 +12,4 @@ public:
 };
 
 void ThrowIfFailedGfx(const HRESULT hr, const std::source_location location = std::source_location::current());
+void ThrowIfFailedGfxErrBlob(const HRESULT hr, ID3DBlob* error_blob, const std::source_location location = std::source_location::current());

@@ -2,6 +2,9 @@
 #include <wrl.h>
 #include <dxgidebug.h>
 #include <LesiEng/Graphics/dxgi.hpp>
+#include <directx/d3d12.h>
+#include <LesiEng/Core/Logger.hpp>
+
 #include <vector>
 #include <LesiEng/Graphics/graphics_except.hpp>
 
@@ -84,6 +87,17 @@ LesiExceptGfx::LesiExceptGfx(const HRESULT error_code, const std::source_locatio
 }
 
 void ThrowIfFailedGfx(const HRESULT hr, const std::source_location location) {
+    if (FAILED(hr)) {
+        throw LesiExceptGfx(hr, location);
+    }
+}
+
+void ThrowIfFailedGfxErrBlob(const HRESULT hr, ID3DBlob* error_blob, const std::source_location location) {
+			
+    if(error_blob != nullptr) {
+        Logger::Log((char*)error_blob->GetBufferPointer(), Logger::Level::Error);
+    }
+
     if (FAILED(hr)) {
         throw LesiExceptGfx(hr, location);
     }

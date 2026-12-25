@@ -12,8 +12,8 @@ public:
     Box(class Graphics &graphics);
     ~Box() = default;
 
-    void Bind(Graphics &graphics) const noexcept;
     void Update() noexcept;
+    void Bind(Graphics &graphics) const noexcept;
     void Draw(Graphics &graphics) const noexcept;
 
     DISABLE_COPY_AND_MOVE(Box);
