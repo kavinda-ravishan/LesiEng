@@ -204,7 +204,7 @@ Graphics::~Graphics() {
     Logger::Log("Graphics destroyed");
 }
 
-void Graphics::BeginFrame(const ColorRGBA color) {
+void Graphics::ResetCommandLists() {
     // Reuse the memory associated with command recording.
     // We can only reset when the associated command lists have finished execution on the GPU.
 	ThrowIfFailedGfx(_command_list_alloc->Reset());
@@ -212,8 +212,21 @@ void Graphics::BeginFrame(const ColorRGBA color) {
 	// A command list can be reset after it has been added to the command queue via ExecuteCommandList.
     // Reusing the command list reuses memory.
     ThrowIfFailedGfx(_command_list->Reset(_command_list_alloc.Get(), nullptr));
+}
 
-	// Indicate a state transition on the resource usage.
+void Graphics::ExecuteCommandLists() {
+    // Done recording commands.
+	ThrowIfFailedGfx(_command_list->Close());
+ 
+    // Add the command list to the queue for execution.
+	ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
+	_command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
+}
+
+void Graphics::BeginFrame(const ColorRGBA color) {
+    ResetCommandLists();
+
+    // Indicate a state transition on the resource usage.
     const auto resource_barrier_p2rt = CD3DX12_RESOURCE_BARRIER::Transition(
         CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_PRESENT, 
@@ -235,8 +248,6 @@ void Graphics::BeginFrame(const ColorRGBA color) {
 	_command_list->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 }
 
-void Graphics::Draw() {}
-
 void Graphics::EndFrame() {
     // Indicate a state transition on the resource usage.
     const auto resource_barrier_rt2p = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -246,12 +257,7 @@ void Graphics::EndFrame() {
     );
 	_command_list->ResourceBarrier(1, &resource_barrier_rt2p);
 
-    // Done recording commands.
-	ThrowIfFailedGfx(_command_list->Close());
- 
-    // Add the command list to the queue for execution.
-	ID3D12CommandList* cmdsLists[] = { _command_list.Get() };
-	_command_queue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
+    ExecuteCommandLists();
 	
 	// swap the back and front buffers
 	ThrowIfFailedGfx(_swap_chain->Present(1, 0));

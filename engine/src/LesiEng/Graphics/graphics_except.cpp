@@ -5,6 +5,7 @@
 #include <directx/d3d12.h>
 #include <LesiEng/Core/Logger.hpp>
 
+#include <format>
 #include <vector>
 #include <LesiEng/Graphics/graphics_except.hpp>
 
@@ -74,31 +75,32 @@ static const std::string GetDXGIErrorMessages() {
     return dxgi_error;
 }
 
-LesiExceptGfx::LesiExceptGfx(const HRESULT error_code, const std::source_location location)
-: LesiExcept("[D3D] ", location)
+LesiExceptGfx::LesiExceptGfx(const HRESULT error_code, const std::string& additional_info, const std::source_location location)
+: LesiExcept("", location)
 {
     const std::string dxgi_error = GetDXGIErrorMessages();
+    if(!dxgi_error.empty()) _msg += std::format("[Error-DXGI] {}\n",  dxgi_error);
 
-    // Get the string description of the error code.
     _com_error err(error_code);
-    std::string err_msg = err.ErrorMessage();
-    _msg += err_msg;
-    if(!dxgi_error.empty()) _msg += dxgi_error;
+    _msg += std::format("[Error-HRESULT] {}\n",  err.ErrorMessage());
+
+    if(!additional_info.empty()) _msg += additional_info;
 }
 
 void ThrowIfFailedGfx(const HRESULT hr, const std::source_location location) {
     if (FAILED(hr)) {
-        throw LesiExceptGfx(hr, location);
+        throw LesiExceptGfx(hr, "", location);
     }
 }
 
 void ThrowIfFailedGfxErrBlob(const HRESULT hr, ID3DBlob* error_blob, const std::source_location location) {
-			
+	
+    std::string error_msg{};
     if(error_blob != nullptr) {
-        Logger::Log((char*)error_blob->GetBufferPointer(), Logger::Level::Error);
+        error_msg = std::format("[Error-D3DBlob] {}", (char*)error_blob->GetBufferPointer());
     }
 
     if (FAILED(hr)) {
-        throw LesiExceptGfx(hr, location);
+        throw LesiExceptGfx(hr, error_msg, location);
     }
 }

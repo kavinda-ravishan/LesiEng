@@ -5,13 +5,7 @@
 #include <directx/d3dx12.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
-#include <LesiEng/Math/math_helper.hpp>
-#include <LesiEng/Utils/upload_buffer.hpp>
 #include <LesiEng/Graphics/Models/box.hpp>
-
-struct ObjectConstants {
-    DirectX::XMFLOAT4X4 world_view_proj{MathHelper::Identity4x4()};
-};
 
 Box::Box(Graphics &graphics) {
     // ==================== Vertex Buffer ====================
@@ -19,11 +13,6 @@ Box::Box(Graphics &graphics) {
         struct Vertex {
             DirectX::XMFLOAT3 pos;
             DirectX::XMFLOAT4 color;
-        };
-
-        D3D12_INPUT_ELEMENT_DESC desc[] {
-            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
         };
 
         Vertex vertices[] {
@@ -49,8 +38,10 @@ Box::Box(Graphics &graphics) {
         _vertex_buffer_view.BufferLocation = _vertex_buffer_gpu->GetGPUVirtualAddress();
         _vertex_buffer_view.StrideInBytes = sizeof(Vertex);
         _vertex_buffer_view.SizeInBytes = 8 * sizeof(Vertex);
-
-        // ==================== Index Buffer ====================
+    }
+    
+    // ==================== Index Buffer ====================
+    {
         std::uint16_t indices[] {
             // front face
             0, 1, 2,
@@ -167,6 +158,17 @@ Box::Box(Graphics &graphics) {
                 IID_PPV_ARGS(&_root_signature)
             )
         );
+    }
+
+    // ==================== Build Shaders And Input Layout ====================
+    {
+        Microsoft::WRL::ComPtr<ID3DBlob> mvs_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
+        Microsoft::WRL::ComPtr<ID3DBlob> mps_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
+
+        D3D12_INPUT_ELEMENT_DESC input_layout [] {
+            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
+        };
     }
 }
 

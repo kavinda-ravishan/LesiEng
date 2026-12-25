@@ -7,6 +7,7 @@
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
+#include <LesiEng/Graphics/Models/box.hpp>
 #include <LesiEng/App/app.hpp>
 
 constexpr double pi = std::numbers::pi;
@@ -35,6 +36,11 @@ void App::Go() {
 
     ColorRGBA background_color{};
 
+    _graphics->ResetCommandLists();
+    Init();
+    _graphics->ExecuteCommandLists();
+    _graphics->WaitForGpu();
+
     // Loop until the user closes the window
     while (!_window->WindowShouldClose()) {
         _timer->Tick();
@@ -51,7 +57,7 @@ void App::Go() {
             _graphics->BeginFrame(background_color);
             _imgui_layer->BeginImGuiFrame();
             ImGUILayer::ShowPerformanceWindow();
-            _graphics->Draw();
+            Draw();
             _imgui_layer->RenderImGui();
             _graphics->EndFrame();
         } else {
@@ -61,6 +67,12 @@ void App::Go() {
         _window->Reset();
     }
 }
+
+void App::Init() {
+    _box = std::make_unique<Box>(*_graphics);
+}
+
+void App::Draw() {}
 
 void App::ProcessEvents() {
     // Poll for and process events

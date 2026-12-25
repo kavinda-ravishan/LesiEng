@@ -1,4 +1,6 @@
+#include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3dx12.h>
+#include <D3Dcompiler.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
 
@@ -78,4 +80,26 @@ Microsoft::WRL::ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(
     // has been executed.
 
     return default_buffer;
+}
+
+Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::CompileShader(
+    const std::wstring&     filename,
+    const D3D_SHADER_MACRO* defines,
+    const std::string&      entrypoint,
+    const std::string&      target
+)
+{
+    UINT compile_flags{0u};
+#ifndef NDEBUG
+	compile_flags = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+#endif // !NDEBUG
+
+	Microsoft::WRL::ComPtr<ID3DBlob> byte_code{};
+	Microsoft::WRL::ComPtr<ID3DBlob> errors{};
+	HRESULT hr = D3DCompileFromFile(filename.c_str(), defines, D3D_COMPILE_STANDARD_FILE_INCLUDE,
+		entrypoint.c_str(), target.c_str(), compile_flags, 0, &byte_code, &errors);
+
+    ThrowIfFailedGfxErrBlob(hr, errors.Get());
+
+	return byte_code;
 }

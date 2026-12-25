@@ -15,8 +15,10 @@ public:
 
     DISABLE_COPY_AND_MOVE(Graphics);
 
+    void ResetCommandLists();
+    void ExecuteCommandLists();
+
     void BeginFrame(const ColorRGBA color);
-    void Draw();
     void EndFrame();
 	void WaitForGpu();
     

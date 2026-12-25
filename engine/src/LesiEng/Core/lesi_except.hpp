@@ -9,7 +9,6 @@ public:
         const std::string& msg, 
         const std::source_location location = std::source_location::current()
     );
-
     virtual ~LesiExcept() = default;
 
     const char* what() const noexcept override;

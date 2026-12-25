@@ -8,7 +8,7 @@
 
 class LesiExceptGfx final : public LesiExcept {
 public:
-    LesiExceptGfx(const HRESULT error_code, const std::source_location location = std::source_location::current());
+    LesiExceptGfx(const HRESULT error_code, const std::string& additional_info = {}, const std::source_location location = std::source_location::current());
 };
 
 void ThrowIfFailedGfx(const HRESULT hr, const std::source_location location = std::source_location::current());

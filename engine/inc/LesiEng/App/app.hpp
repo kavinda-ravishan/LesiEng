@@ -12,6 +12,9 @@ public:
     void Go();
 
 private:
+    void Init();
+    void Draw();
+
     void ProcessEvents();
     void ProcessInput();
 
@@ -20,6 +23,8 @@ private:
     std::shared_ptr<class Graphics> _graphics{};
     std::unique_ptr<class ImGUILayer> _imgui_layer{};
     std::unique_ptr<class GameTimer> _timer{};
+    
+    std::unique_ptr<class Box> _box{};
 
     bool _paused{false};
     bool _paused_by_window_focus{false};
