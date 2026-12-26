@@ -1,7 +1,7 @@
 #include <Windows.h>
 #include <LesiEng/Utils/game_timer.hpp>
 
-GameTimer::GameTimer()
+lesi_utils::GameTimer::GameTimer()
     : _seconds_per_count(0.0), _delta_time(-1.0), _base_time(0), 
     _paused_time(0), _prev_time(0), _curr_time(0), _stopped(false)
 {
@@ -10,11 +10,11 @@ GameTimer::GameTimer()
     _seconds_per_count = 1.0 / (double)counts_per_sec;
 }
 
-float GameTimer::DeltaTime() const {
+float lesi_utils::GameTimer::DeltaTime() const {
     return (float)_delta_time;
 }
 
-float GameTimer::TotalTime() const {
+float lesi_utils::GameTimer::TotalTime() const {
     // If we are stopped, do not count the time that has passed
     // since we stopped. Moreover, if we previously already had
     // a pause, the distance mStopTime - mBaseTime includes paused 
@@ -42,7 +42,7 @@ float GameTimer::TotalTime() const {
     }
 }
 
-void GameTimer::Reset() {
+void lesi_utils::GameTimer::Reset() {
     __int64 curr_time;
     QueryPerformanceCounter((LARGE_INTEGER*)&curr_time);
     _base_time = curr_time;
@@ -51,7 +51,7 @@ void GameTimer::Reset() {
     _stopped = false;
 }
 
-void GameTimer::Stop() {
+void lesi_utils::GameTimer::Stop() {
     // If we are already stopped, then don’t do anything.
     if(!_stopped) {
         __int64 curr_time;
@@ -64,7 +64,7 @@ void GameTimer::Stop() {
     }
 }
 
-void GameTimer::Start() {
+void lesi_utils::GameTimer::Start() {
     __int64 start_time;
     QueryPerformanceCounter((LARGE_INTEGER*)&start_time);
     
@@ -87,7 +87,7 @@ void GameTimer::Start() {
     }
 }
 
-void GameTimer::Tick() {
+void lesi_utils::GameTimer::Tick() {
     if(_stopped) {
         _delta_time = 0.0;
         return;

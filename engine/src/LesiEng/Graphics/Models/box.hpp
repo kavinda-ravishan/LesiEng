@@ -3,14 +3,14 @@
 #include <memory>
 #include <vector>
 #include <LesiEng/Core/macros.hpp>
-#include <LesiEng/Math/math_helper.hpp>
+#include <LesiEng/Math/d3d_math.hpp>
 #include <LesiEng/Utils/upload_buffer.hpp>
 #include <LesiEng/Graphics/graphics_resource.hpp>
 
 class Box final : public GraphicsResource {
 private:
     struct ObjectConstants {
-        DirectX::XMFLOAT4X4 world_view_proj{MathHelper::Identity4x4()};
+        DirectX::XMFLOAT4X4 world_view_proj{lesi_d3d_math::Identity4x4()};
     };
 
 public:
@@ -36,7 +36,7 @@ private:
     D3D12_INDEX_BUFFER_VIEW _index_buffer_view{};
 
     // ==================== CBuf ====================
-    std::unique_ptr<UploadBuffer<ObjectConstants>> _object_cbuff{};
+    std::unique_ptr<lesi_d3d_utils::UploadBuffer<ObjectConstants>> _object_cbuff{};
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _cbv_heap{};
     Microsoft::WRL::ComPtr<ID3D12RootSignature> _root_signature{};

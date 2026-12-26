@@ -27,7 +27,7 @@ Box::Box(Graphics &graphics) {
         };
 
         const UINT64 vb_byte_size{std::size(vertices) * sizeof(Vertex)};
-        _vertex_buffer_gpu = D3DUtil::CreateDefaultBuffer(
+        _vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics),
             vertices, 
@@ -66,7 +66,7 @@ Box::Box(Graphics &graphics) {
         _num_indices = std::size(indices);
 
         const UINT ib_byte_size{_num_indices * static_cast<UINT>(sizeof(std::uint16_t))};
-        _index_buffer_gpu = D3DUtil::CreateDefaultBuffer(
+        _index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics), 
             indices, 
@@ -94,7 +94,7 @@ Box::Box(Graphics &graphics) {
 
         // ==================== Build Constant Buffers ====================
         // Constant buffer to store the constants of _num_elements object.
-        _object_cbuff = std::make_unique<UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_elements, true);
+        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_elements, true);
         const UINT obj_cb_byte_size = _object_cbuff->GetElementByteSize();
         
         // Address to start of the buffer (0th constant buffer).
@@ -162,10 +162,10 @@ Box::Box(Graphics &graphics) {
 
     // ==================== Build Shaders And Input Layout ====================
     {
-        _vs_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
-        _ps_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
-        // _vs_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
-        // _ps_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
+        _vs_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
+        _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
+        // _vs_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
+        // _ps_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
 
         _input_layout = {
             {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},

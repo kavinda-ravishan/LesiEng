@@ -2,6 +2,7 @@
 #include <type_traits>
 #include <array>
 
+namespace lesi_utils {
 template<typename T>
 struct ColorRGBAT {
     static_assert(std::is_arithmetic_v<T>, "ColorRGBAT requires an arithmetic type");
@@ -36,3 +37,4 @@ public:
 };
 
 using ColorRGBA = ColorRGBAT<float>;
+} // namespace lesi_utils

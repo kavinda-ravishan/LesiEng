@@ -223,7 +223,7 @@ void Graphics::ExecuteCommandLists() {
 	_command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
 }
 
-void Graphics::BeginFrame(const ColorRGBA color) {
+void Graphics::BeginFrame(const lesi_utils::ColorRGBA color) {
     ResetCommandLists();
 
     // Indicate a state transition on the resource usage.

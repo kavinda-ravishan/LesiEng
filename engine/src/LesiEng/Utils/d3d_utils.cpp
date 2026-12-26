@@ -7,7 +7,7 @@
 #include <LesiEng/Utils/utils.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
 
-Microsoft::WRL::ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(
+Microsoft::WRL::ComPtr<ID3D12Resource> lesi_d3d_utils::CreateDefaultBuffer(
     ID3D12Device*                           device,
     ID3D12GraphicsCommandList*              cmd_list,
     const void*                             init_data,
@@ -85,7 +85,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(
     return default_buffer;
 }
 
-Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::CompileShader(
+Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::CompileShader(
     const std::wstring&     filename,
     const D3D_SHADER_MACRO* defines,
     const std::string&      entrypoint,
@@ -107,11 +107,11 @@ Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::CompileShader(
 	return byte_code;
 }
 
-Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::LoadBinary(const std::wstring &filename) {
+Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::LoadBinary(const std::wstring &filename) {
     std::ifstream fin(filename, std::ios::binary);
 
     if(!fin.is_open()) {
-        throw LesiExcept(std::format("Unable to open file {}", to_string(filename)));
+        throw LesiExcept(std::format("Unable to open file {}", lesi_utils::ToString(filename)));
     }
 
     fin.seekg(0, std::ios_base::end);

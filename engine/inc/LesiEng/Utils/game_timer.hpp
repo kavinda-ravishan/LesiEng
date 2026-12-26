@@ -1,5 +1,6 @@
 #pragma once
 
+namespace lesi_utils {
 class GameTimer final {
 public:
     GameTimer();
@@ -23,3 +24,4 @@ private:
     __int64 _curr_time{};
     bool _stopped{};
 };
+} // namespace lesi_utils

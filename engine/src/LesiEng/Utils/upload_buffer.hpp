@@ -6,11 +6,12 @@
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
 
+namespace lesi_d3d_utils {
 template<typename T>
 class UploadBuffer final {
 public:
     UploadBuffer(ID3D12Device* device, UINT element_count, bool is_constant_buffer) 
-    : _is_constant_buffer(is_constant_buffer), _element_byte_size(is_constant_buffer ? D3DUtil::CalcConstantBufferByteSize(sizeof(T)) : sizeof(T))
+    : _is_constant_buffer(is_constant_buffer), _element_byte_size(is_constant_buffer ? lesi_d3d_utils::CalcConstantBufferByteSize(sizeof(T)) : sizeof(T))
     {
         // Constant buffer elements need to be multiples of 256 bytes.
         // This is because the hardware can only view constant data 
@@ -63,3 +64,4 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> _upload_cbuffer{};
     BYTE* _mapped_data{};
 };
+} // namespace lesi_d3d_utils

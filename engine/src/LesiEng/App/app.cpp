@@ -1,9 +1,9 @@
 #include <format>
-#include <numbers>
 #include <algorithm>
 #include <GLFW/glfw3.h>
 #include <LesiEng/ImGUI/Core/imgui.h>
 #include <LesiEng/Core/logger.hpp>
+#include <LesiEng/Math/math.hpp>
 #include <LesiEng/Utils/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
@@ -11,21 +11,6 @@
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
 #include <LesiEng/Graphics/Models/box.hpp>
 #include <LesiEng/App/app.hpp>
-
-constexpr double pi = std::numbers::pi;
-constexpr float pi_f = std::numbers::pi_v<float>;
-constexpr long double pi_ld = std::numbers::pi_v<long double>;
-template<typename T>
-constexpr T ToRadians(T degrees) noexcept {
-    return degrees * std::numbers::pi_v<T> / T{180};
-}
-
-template<typename T>
-constexpr T WrapAngle(T angle) noexcept {
-    angle = std::fmod(angle + (T)pi, (T)2.0 * (T)pi);
-    angle = (angle < 0) ? angle + (T)2.0 * (T)pi : angle;
-    return angle - (T)pi;
-}
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");
@@ -37,8 +22,8 @@ static void UpdateViewWindow(float& theta, float& phi, float& radius) {
     ImGui::Separator();
 
     if (ImGui::Button("Reset Camera")) {
-        theta = pi_f/2.0f;
-        phi = pi_f/4.0f;
+        theta = lesi_math::pi_f/2.0f;
+        phi = lesi_math::pi_f/4.0f;
         radius = 5.0f;
     }
 
@@ -51,7 +36,7 @@ App::App(const int width, const int height, const char* name) {
     _window = std::make_shared<Window>(width, height, name);
     _graphics = std::make_shared<Graphics>(width, height, _window);
     _imgui_layer = std::make_unique<ImGUILayer>(_window, _graphics);
-    _timer = std::make_unique<GameTimer>();
+    _timer = std::make_unique<lesi_utils::GameTimer>();
 }
 
 App::~App() {
@@ -61,7 +46,7 @@ App::~App() {
 void App::Go() {
     _timer->Reset();
 
-    ColorRGBA background_color{};
+    lesi_utils::ColorRGBA background_color{};
 
     _graphics->ResetCommandLists();
     Init();
@@ -79,8 +64,8 @@ void App::Go() {
             {
                 const float t = _timer->TotalTime();
                 background_color.R() = 0.5f + 0.5f * sinf(t * 1.0f);
-                background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(120.0f));
-                background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(240.0f));
+                background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + lesi_math::ToRadians(120.0f));
+                background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + lesi_math::ToRadians(240.0f));
             }
             {
                 _graphics->BeginFrame(background_color);
@@ -100,8 +85,8 @@ void App::Go() {
 }
 
 void App::Init() {
-    _theta = pi_f/2.0f;
-    _phi = pi_f/4.0f;
+    _theta = lesi_math::pi_f/2.0f;
+    _phi = lesi_math::pi_f/4.0f;
     _radius = 5.0f;
 
     _box = std::make_unique<Box>(*_graphics);
@@ -142,12 +127,12 @@ void App::ProcessInput() {
 
         if(mouse.IsLBPressed()) {
             // Make each pixel correspond to a quarter of a degree.
-            const float dx = ToRadians(0.25f * mouse.GetDX());
-            const float dy = ToRadians(0.25f * mouse.GetDY());
+            const float dx = lesi_math::ToRadians(0.25f * mouse.GetDX());
+            const float dy = lesi_math::ToRadians(0.25f * mouse.GetDY());
     
             // Update angles based on input to orbit camera around box.
-            _theta = WrapAngle(_theta + dx);
-            _phi = std::clamp(_phi + dy, ToRadians(1.0f), pi_f - ToRadians(1.0f));
+            _theta = lesi_math::WrapAngle(_theta + dx);
+            _phi = std::clamp(_phi + dy, lesi_math::ToRadians(1.0f), lesi_math::pi_f - lesi_math::ToRadians(1.0f));
         }
 
         if(mouse.IsRBPressed()) {
