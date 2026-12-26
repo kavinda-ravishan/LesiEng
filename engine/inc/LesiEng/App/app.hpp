@@ -17,6 +17,7 @@ public:
 
 private:
     void Init();
+    void ImguiDraw();
     void Draw();
 
     void ProcessEvents();

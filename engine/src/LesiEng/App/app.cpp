@@ -4,7 +4,6 @@
 #include <LesiEng/ImGUI/Core/imgui.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Math/math.hpp>
-#include <LesiEng/Utils/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
@@ -46,8 +45,6 @@ App::~App() {
 void App::Go() {
     _timer->Reset();
 
-    lesi_utils::ColorRGBA background_color{};
-
     _graphics->ResetCommandLists();
     Init();
     _graphics->ExecuteCommandLists();
@@ -61,21 +58,12 @@ void App::Go() {
         ProcessInput();
 
         if(!_paused) {
-            {
-                const float t = _timer->TotalTime();
-                background_color.R() = 0.5f + 0.5f * sinf(t * 1.0f);
-                background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + lesi_math::ToRadians(120.0f));
-                background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + lesi_math::ToRadians(240.0f));
-            }
-            {
-                _graphics->BeginFrame(background_color);
-                _imgui_layer->BeginImGuiFrame();
-                ImGUILayer::ShowPerformanceWindow();
-                UpdateViewWindow(_theta, _phi, _radius);
-                Draw();
-                _imgui_layer->RenderImGui();
-                _graphics->EndFrame();
-            }
+            _graphics->BeginFrame();
+            _imgui_layer->BeginImGuiFrame();
+            ImguiDraw();
+            Draw();
+            _imgui_layer->RenderImGui();
+            _graphics->EndFrame();
         } else {
             Sleep(100);
         }
@@ -90,6 +78,11 @@ void App::Init() {
     _radius = 5.0f;
 
     _box = std::make_unique<Box>(*_graphics);
+}
+
+void App::ImguiDraw() {
+    ImGUILayer::ShowPerformanceWindow();
+    UpdateViewWindow(_theta, _phi, _radius);
 }
 
 void App::Draw() {

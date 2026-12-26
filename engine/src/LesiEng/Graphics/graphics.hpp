@@ -18,7 +18,7 @@ public:
     void ResetCommandLists();
     void ExecuteCommandLists();
 
-    void BeginFrame(const lesi_utils::ColorRGBA color);
+    void BeginFrame(const lesi_utils::ColorRGBA color = lesi_colors::LightSteelBlue);
     void EndFrame();
 	void WaitForGpu();
     

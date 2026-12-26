@@ -38,3 +38,31 @@ public:
 
 using ColorRGBA = ColorRGBAT<float>;
 } // namespace lesi_utils
+
+namespace lesi_colors {
+
+    inline constexpr lesi_utils::ColorRGBA White       {1.0f, 1.0f, 1.0f};
+    inline constexpr lesi_utils::ColorRGBA Black       {0.0f, 0.0f, 0.0f};
+
+    inline constexpr lesi_utils::ColorRGBA Red         {1.0f, 0.0f, 0.0f};
+    inline constexpr lesi_utils::ColorRGBA Green       {0.0f, 1.0f, 0.0f};
+    inline constexpr lesi_utils::ColorRGBA Blue        {0.0f, 0.0f, 1.0f};
+
+    inline constexpr lesi_utils::ColorRGBA Yellow      {1.0f, 1.0f, 0.0f};
+    inline constexpr lesi_utils::ColorRGBA Cyan        {0.0f, 1.0f, 1.0f};
+    inline constexpr lesi_utils::ColorRGBA Magenta     {1.0f, 0.0f, 1.0f};
+
+    inline constexpr lesi_utils::ColorRGBA Orange      {1.0f, 0.5f, 0.0f};
+    inline constexpr lesi_utils::ColorRGBA Purple      {0.5f, 0.0f, 0.5f};
+    inline constexpr lesi_utils::ColorRGBA Pink        {1.0f, 0.75f, 0.8f};
+
+    inline constexpr lesi_utils::ColorRGBA Gray        {0.5f, 0.5f, 0.5f};
+    inline constexpr lesi_utils::ColorRGBA LightGray   {0.75f, 0.75f, 0.75f};
+    inline constexpr lesi_utils::ColorRGBA DarkGray    {0.25f, 0.25f, 0.25f};
+
+    inline constexpr lesi_utils::ColorRGBA CornflowerBlue {0.392f, 0.584f, 0.929f};
+
+    inline constexpr lesi_utils::ColorRGBA Transparent {0.0f, 0.0f, 0.0f, 0.0f};
+    
+    inline constexpr lesi_utils::ColorRGBA LightSteelBlue {0.690196097f, 0.768627524f, 0.870588303f};
+} // namespace Colors
