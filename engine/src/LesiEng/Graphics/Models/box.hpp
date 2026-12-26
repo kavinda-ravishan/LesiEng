@@ -1,6 +1,7 @@
 #pragma once
 #include <wrl/client.h>
 #include <memory>
+#include <vector>
 #include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Math/math_helper.hpp>
 #include <LesiEng/Utils/upload_buffer.hpp>
@@ -16,7 +17,7 @@ public:
     Box(class Graphics &graphics);
     ~Box() = default;
 
-    void Update() noexcept;
+    void Update(const float aspect_ratio) noexcept;
     void Bind(Graphics &graphics) const noexcept;
     void Draw(Graphics &graphics) const noexcept;
 
@@ -39,4 +40,13 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _cbv_heap{};
     Microsoft::WRL::ComPtr<ID3D12RootSignature> _root_signature{};
+
+    // ==================== Shaders ====================
+    Microsoft::WRL::ComPtr<ID3DBlob> _vs_byte_code{};
+    Microsoft::WRL::ComPtr<ID3DBlob> _ps_byte_code{};
+
+    std::vector<D3D12_INPUT_ELEMENT_DESC> _input_layout{};
+
+    // ==================== PSO ====================
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> _pso{};
 };

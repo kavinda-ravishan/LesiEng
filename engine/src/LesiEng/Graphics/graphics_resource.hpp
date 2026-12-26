@@ -11,4 +11,7 @@ protected:
     static int GetSwapChainBufferCount(Graphics& graphics) noexcept;
     static DXGI_FORMAT GetBackBufferFormat(Graphics& graphics) noexcept;
     static DXGI_FORMAT GetDepthStencilFormat(Graphics& graphics) noexcept;
+
+    static bool Get4XMsaaState(Graphics &graphics) noexcept;
+    static UINT Get4XMsaaQuality(Graphics &graphics) noexcept;
 };

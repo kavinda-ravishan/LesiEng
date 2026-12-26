@@ -28,3 +28,11 @@ DXGI_FORMAT GraphicsResource::GetBackBufferFormat(Graphics &graphics) noexcept {
 DXGI_FORMAT GraphicsResource::GetDepthStencilFormat(Graphics &graphics) noexcept {
     return graphics._depth_stencil_format;
 }
+
+bool GraphicsResource::Get4XMsaaState(Graphics &graphics) noexcept {
+    return graphics._4x_msaa_state;
+}
+
+UINT GraphicsResource::Get4XMsaaQuality(Graphics &graphics) noexcept {
+    return graphics._4x_msaa_quality;
+}

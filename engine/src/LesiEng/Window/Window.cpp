@@ -25,6 +25,9 @@ public:
 Window::Window(const int width, const int height, const char* name) {
     Logger::Log("Window initializing");
 
+    _window_size_state.width = width;
+    _window_size_state.height = height;
+
     // for use DX12 as graphics API
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
@@ -110,6 +113,10 @@ GLFWwindow* Window::GetGLFWWindowHandle() const noexcept {
 
 const Window::WindowSizeState& Window::GetWindowSizeState() const noexcept {
     return _window_size_state;
+}
+
+float Window::GetAspectRatio() const noexcept {
+    return static_cast<float>(_window_size_state.width) / _window_size_state.height;
 }
 
 bool Window::WindowShouldClose() const noexcept {

@@ -72,7 +72,11 @@ void App::Init() {
     _box = std::make_unique<Box>(*_graphics);
 }
 
-void App::Draw() {}
+void App::Draw() {
+    _box->Update(_window->GetAspectRatio());
+    _box->Bind(*_graphics);
+    _box->Draw(*_graphics);
+}
 
 void App::ProcessEvents() {
     // Poll for and process events

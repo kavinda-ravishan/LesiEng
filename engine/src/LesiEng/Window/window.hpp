@@ -35,6 +35,7 @@ public:
     void* GetWindowHandle() const noexcept;
     struct GLFWwindow* GetGLFWWindowHandle() const noexcept;
     const WindowSizeState& GetWindowSizeState() const noexcept;
+    float GetAspectRatio() const noexcept;
 
     bool WindowShouldClose() const noexcept;
     void PollEvents() const noexcept;

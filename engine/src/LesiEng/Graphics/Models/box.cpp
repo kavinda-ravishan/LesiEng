@@ -162,65 +162,105 @@ Box::Box(Graphics &graphics) {
 
     // ==================== Build Shaders And Input Layout ====================
     {
-        Microsoft::WRL::ComPtr<ID3DBlob> mvs_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
-        Microsoft::WRL::ComPtr<ID3DBlob> mps_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
-        // Microsoft::WRL::ComPtr<ID3DBlob> mvs_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
-        // Microsoft::WRL::ComPtr<ID3DBlob> mps_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
+        _vs_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
+        _ps_byte_code = D3DUtil::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
+        // _vs_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
+        // _ps_byte_code = D3DUtil::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
 
-        D3D12_INPUT_ELEMENT_DESC input_layout [] {
+        _input_layout = {
             {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
             {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
         };
     }
+
+    // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
+    {
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
+        ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
+
+        pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
+        pso_desc.pRootSignature = _root_signature.Get();
+        pso_desc.VS = 
+        { 
+            reinterpret_cast<BYTE*>(_vs_byte_code->GetBufferPointer()), 
+            _vs_byte_code->GetBufferSize() 
+        };
+        pso_desc.PS = 
+        { 
+            reinterpret_cast<BYTE*>(_ps_byte_code->GetBufferPointer()), 
+            _ps_byte_code->GetBufferSize() 
+        };
+        pso_desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+        pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+        pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+        pso_desc.SampleMask = UINT_MAX;
+        pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+        pso_desc.NumRenderTargets = 1;
+        pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
+        pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
+        pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
+        pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
+        ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
+    }
 }
 
-void Box::Update() noexcept {
-    const float theta = 1.5f*DirectX::XM_PI;
+void Box::Update(const float aspect_ratio) noexcept {
+    const float theta = 1.5f * DirectX::XM_PI;
     const float phi = DirectX::XM_PIDIV4;
     const float radius = 5.0f;
 
-    DirectX::XMFLOAT4X4 m_world = MathHelper::Identity4x4();
-    DirectX::XMFLOAT4X4 m_view = MathHelper::Identity4x4();
-    DirectX::XMFLOAT4X4 m_proj = MathHelper::Identity4x4();
-
-    // Convert Spherical to Cartesian coordinates.
+    // Camera position
     const float x = radius * sinf(phi) * cosf(theta);
     const float z = radius * sinf(phi) * sinf(theta);
-    const float y = radius * cosf(phi); 
+    const float y = radius * cosf(phi);
 
-    // Build the view matrix.
     DirectX::XMVECTOR pos = DirectX::XMVectorSet(x, y, z, 1.0f);
     DirectX::XMVECTOR target = DirectX::XMVectorZero();
     DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
+    DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
     DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, target, up);
-    DirectX::XMStoreFloat4x4(&m_view, view);
-    
-    DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&m_world);
-    DirectX::XMMATRIX proj = DirectX::XMLoadFloat4x4(&m_proj);
-    DirectX::XMMATRIX world_view_proj = world*view*proj;
+    DirectX::XMMATRIX proj =
+        DirectX::XMMatrixPerspectiveFovLH(
+            DirectX::XM_PIDIV4,
+            aspect_ratio,
+            1.0f,
+            1000.0f
+        );
 
-	// Update the constant buffer with the latest worldViewProj matrix.
-	ObjectConstants obj_constants{};
-    DirectX::XMStoreFloat4x4(&obj_constants.world_view_proj, DirectX::XMMatrixTranspose(world_view_proj));
+    DirectX::XMMATRIX world_view_proj = world * view * proj;
+
+    ObjectConstants obj_constants{};
+    DirectX::XMStoreFloat4x4(
+        &obj_constants.world_view_proj,
+        DirectX::XMMatrixTranspose(world_view_proj)
+    );
+
     _object_cbuff->CopyData(0, obj_constants);
 }
 
-void Box::Bind(Graphics &graphics) const noexcept {
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[1]{ _vertex_buffer_view };
-    GetCommandList(graphics)->IASetVertexBuffers(0, 1, vertex_buffers);
+void Box::Bind(Graphics& graphics) const noexcept {
+    auto cmd_lst = GetCommandList(graphics);
 
-    D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _index_buffer_view };
-    GetCommandList(graphics)->IASetIndexBuffer(index_buffers);
+    cmd_lst->SetPipelineState(_pso.Get());
 
-    GetCommandList(graphics)->SetGraphicsRootSignature(_root_signature.Get());
+    cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     
     ID3D12DescriptorHeap* descriptor_heaps[1]{ _cbv_heap.Get() };
-    GetCommandList(graphics)->SetDescriptorHeaps(_countof(descriptor_heaps), descriptor_heaps);
+    cmd_lst->SetDescriptorHeaps(_countof(descriptor_heaps), descriptor_heaps);
 
-    GetCommandList(graphics)->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
+    cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
+
+
+    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[1]{ _vertex_buffer_view };
+    cmd_lst->IASetVertexBuffers(0, 1, vertex_buffers);
+
+    D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _index_buffer_view };
+    cmd_lst->IASetIndexBuffer(index_buffers);
+
+    cmd_lst->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-void Box::Draw(Graphics &graphics) const noexcept {
+void Box::Draw(Graphics& graphics) const noexcept {
     GetCommandList(graphics)->DrawIndexedInstanced(_num_indices, 1, 0, 0, 0);
 }
