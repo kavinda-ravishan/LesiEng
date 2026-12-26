@@ -1,6 +1,7 @@
 #include <format>
 #include <numbers>
 #include <GLFW/glfw3.h>
+#include <LesiEng/ImGUI/Core/imgui.h>
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Utils/color.hpp>
 #include <LesiEng/Utils/game_timer.hpp>
@@ -16,6 +17,24 @@ constexpr long double pi_ld = std::numbers::pi_v<long double>;
 template<typename T>
 constexpr T ToRadians(T degrees) noexcept {
     return degrees * std::numbers::pi_v<T> / T{180};
+}
+
+static void UpdateViewWindow(float& theta, float& phi, float& radius) {
+	ImGui::Begin("Update View");
+
+    ImGui::SliderAngle("Theta", &theta, 0.0f, 360.0f);
+    ImGui::SliderAngle("Phi", &phi, 1.0f, 179.0f);
+    ImGui::SliderFloat("Radius", &radius, 1.0f, 20.0f, "%.2f");
+
+    ImGui::Separator();
+
+    if (ImGui::Button("Reset Camera")) {
+        theta = 1.5f * DirectX::XM_PI;
+        phi = DirectX::XM_PIDIV4;
+        radius = 5.0f;
+    }
+
+    ImGui::End();
 }
 
 App::App(const int width, const int height, const char* name) {
@@ -49,17 +68,21 @@ void App::Go() {
         ProcessInput();
 
         if(!_paused) {
-            const float t = _timer->TotalTime();
-            background_color.R() = 0.5f + 0.5f * sinf(t * 1.0f);
-            background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(120.0f));
-            background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(240.0f));
-
-            _graphics->BeginFrame(background_color);
-            _imgui_layer->BeginImGuiFrame();
-            ImGUILayer::ShowPerformanceWindow();
-            Draw();
-            _imgui_layer->RenderImGui();
-            _graphics->EndFrame();
+            {
+                const float t = _timer->TotalTime();
+                background_color.R() = 0.5f + 0.5f * sinf(t * 1.0f);
+                background_color.G() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(120.0f));
+                background_color.B() = 0.5f + 0.5f * sinf(t * 1.0f + ToRadians(240.0f));
+            }
+            {
+                _graphics->BeginFrame(background_color);
+                _imgui_layer->BeginImGuiFrame();
+                ImGUILayer::ShowPerformanceWindow();
+                UpdateViewWindow(_theta, _phi, _radius);
+                Draw();
+                _imgui_layer->RenderImGui();
+                _graphics->EndFrame();
+            }
         } else {
             Sleep(100);
         }
@@ -69,11 +92,15 @@ void App::Go() {
 }
 
 void App::Init() {
+    _theta = 1.5f * DirectX::XM_PI;
+    _phi = DirectX::XM_PIDIV4;
+    _radius = 5.0f;
+
     _box = std::make_unique<Box>(*_graphics);
 }
 
 void App::Draw() {
-    _box->Update(_window->GetAspectRatio());
+    _box->Update(_window->GetAspectRatio(), _theta, _phi, _radius);
     _box->Bind(*_graphics);
     _box->Draw(*_graphics);
 }

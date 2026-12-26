@@ -111,7 +111,7 @@ Microsoft::WRL::ComPtr<ID3DBlob> D3DUtil::LoadBinary(const std::wstring &filenam
     std::ifstream fin(filename, std::ios::binary);
 
     if(!fin.is_open()) {
-        throw LesiExcept(std::format("Unable to open file {}", lesi_utils::to_string(filename)));
+        throw LesiExcept(std::format("Unable to open file {}", to_string(filename)));
     }
 
     fin.seekg(0, std::ios_base::end);

@@ -204,11 +204,7 @@ Box::Box(Graphics &graphics) {
     }
 }
 
-void Box::Update(const float aspect_ratio) noexcept {
-    const float theta = 1.5f * DirectX::XM_PI;
-    const float phi = DirectX::XM_PIDIV4;
-    const float radius = 5.0f;
-
+void Box::Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept {
     // Camera position
     const float x = radius * sinf(phi) * cosf(theta);
     const float z = radius * sinf(phi) * sinf(theta);
@@ -242,7 +238,9 @@ void Box::Update(const float aspect_ratio) noexcept {
 void Box::Bind(Graphics& graphics) const noexcept {
     auto cmd_lst = GetCommandList(graphics);
 
+
     cmd_lst->SetPipelineState(_pso.Get());
+
 
     cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     

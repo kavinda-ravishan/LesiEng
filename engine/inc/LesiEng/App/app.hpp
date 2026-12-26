@@ -28,4 +28,8 @@ private:
 
     bool _paused{false};
     bool _paused_by_window_focus{false};
+
+    float _theta{};
+    float _phi{};
+    float _radius{};
 };

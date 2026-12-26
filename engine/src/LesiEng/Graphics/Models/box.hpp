@@ -17,7 +17,7 @@ public:
     Box(class Graphics &graphics);
     ~Box() = default;
 
-    void Update(const float aspect_ratio) noexcept;
+    void Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept;
     void Bind(Graphics &graphics) const noexcept;
     void Draw(Graphics &graphics) const noexcept;
 
