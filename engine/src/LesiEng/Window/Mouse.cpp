@@ -4,7 +4,35 @@
 #include <LesiEng/Core/logger.hpp>
 #include <LesiEng/Window/mouse.hpp>
 
-void Mouse::Reset() noexcept {}
+void Mouse::Reset() noexcept {
+    _dx = 0.0f;
+    _dy = 0.0f;
+}
+
+float Mouse::GetXPos() const noexcept {
+    return _x;
+}
+
+float Mouse::GetYPos() const noexcept {
+    return _y;
+}
+
+float Mouse::GetDX() const noexcept {
+    return _dx;
+}
+
+float Mouse::GetDY() const noexcept
+{
+    return _dy;
+}
+
+bool Mouse::IsLBPressed() const noexcept {
+    return _lb;
+}
+
+bool Mouse::IsRBPressed() const noexcept {
+    return _rb;
+}
 
 void Mouse::HandleButton(void *window, int button, int action, int mods) noexcept
 {
@@ -16,13 +44,21 @@ void Mouse::HandleButton(void *window, int button, int action, int mods) noexcep
     if (ImGui::GetIO().WantCaptureMouse) return;
 
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-        double x, y;
-        glfwGetCursorPos(glfw_window, &x, &y);
-
-        Logger::Log(
-            std::format("Left mouse button clicked at ({}, {})", x, y)
-        );
+        _lb = true;
     }
+
+    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE) {
+        _lb = false;
+    }
+
+    if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_PRESS) {
+        _rb = true;
+    }
+
+    if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_RELEASE) {
+        _rb = false;
+    }
+
 }
 
 void Mouse::HandleCursorPos(void* window, double xpos, double ypos) noexcept {
@@ -33,7 +69,13 @@ void Mouse::HandleCursorPos(void* window, double xpos, double ypos) noexcept {
     // Let imgui handle
     if (ImGui::GetIO().WantCaptureMouse) return;
 
-    // Logger::Log(std::format("Cursor: ({}, {})", xpos, ypos));
+    _dx = static_cast<float>(xpos - _x);
+    _dy = static_cast<float>(ypos - _y);
+
+    _x = static_cast<float>(xpos);
+    _y = static_cast<float>(ypos);
+    
+    // Logger::Log(std::format("Cursor: ({}, {})", _x, _y));
 }
 
 void Mouse::HandleScroll(void* window, double xoffset, double yoffset) noexcept {

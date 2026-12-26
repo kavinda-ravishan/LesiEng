@@ -12,8 +12,19 @@ public:
 
     void Reset() noexcept;
 
+    float GetXPos() const noexcept;
+    float GetYPos() const noexcept;
+    float GetDX() const noexcept;
+    float GetDY() const noexcept;
+    bool IsLBPressed() const noexcept;
+    bool IsRBPressed() const noexcept;
+
 private:
     void HandleButton(void* window, int button, int action, int mods) noexcept;
     void HandleCursorPos(void* window, double xpos, double ypos) noexcept;
     void HandleScroll(void* window, double xoffset, double yoffset) noexcept;
+
+private:
+    float _x{}, _y{}, _dx{}, _dy{};
+    bool _lb{false}, _rb{false};
 };

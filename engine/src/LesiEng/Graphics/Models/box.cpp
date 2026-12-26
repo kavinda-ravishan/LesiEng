@@ -205,7 +205,7 @@ Box::Box(Graphics &graphics) {
 }
 
 void Box::Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept {
-    // Camera position
+    // Convert Spherical to Cartesian coordinates (Camera position)
     const float x = radius * sinf(phi) * cosf(theta);
     const float z = radius * sinf(phi) * sinf(theta);
     const float y = radius * cosf(phi);

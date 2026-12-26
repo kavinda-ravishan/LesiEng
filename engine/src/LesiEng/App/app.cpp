@@ -1,5 +1,6 @@
 #include <format>
 #include <numbers>
+#include <algorithm>
 #include <GLFW/glfw3.h>
 #include <LesiEng/ImGUI/Core/imgui.h>
 #include <LesiEng/Core/logger.hpp>
@@ -19,18 +20,25 @@ constexpr T ToRadians(T degrees) noexcept {
     return degrees * std::numbers::pi_v<T> / T{180};
 }
 
+template<typename T>
+constexpr T WrapAngle(T angle) noexcept {
+    angle = std::fmod(angle + (T)pi, (T)2.0 * (T)pi);
+    angle = (angle < 0) ? angle + (T)2.0 * (T)pi : angle;
+    return angle - (T)pi;
+}
+
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");
 
-    ImGui::SliderAngle("Theta", &theta, 0.0f, 360.0f);
+    ImGui::SliderAngle("Theta", &theta, -180.0f, 180.0f);
     ImGui::SliderAngle("Phi", &phi, 1.0f, 179.0f);
-    ImGui::SliderFloat("Radius", &radius, 1.0f, 20.0f, "%.2f");
+    ImGui::SliderFloat("Radius", &radius, 3.0f, 15.0f, "%.2f");
 
     ImGui::Separator();
 
     if (ImGui::Button("Reset Camera")) {
-        theta = 1.5f * DirectX::XM_PI;
-        phi = DirectX::XM_PIDIV4;
+        theta = pi_f/2.0f;
+        phi = pi_f/4.0f;
         radius = 5.0f;
     }
 
@@ -92,8 +100,8 @@ void App::Go() {
 }
 
 void App::Init() {
-    _theta = 1.5f * DirectX::XM_PI;
-    _phi = DirectX::XM_PIDIV4;
+    _theta = pi_f/2.0f;
+    _phi = pi_f/4.0f;
     _radius = 5.0f;
 
     _box = std::make_unique<Box>(*_graphics);
@@ -128,24 +136,49 @@ void App::ProcessEvents() {
 }
 
 void App::ProcessInput() {
-    Keyboard& keyboard = _window->GetKeyboard();
-    Mouse& mouse = _window->GetMouse();
+    // ==================== Mouse ====================
+    {
+        Mouse& mouse = _window->GetMouse();
 
-    constexpr unsigned int pause_key{GLFW_KEY_SPACE};
-    if(keyboard.KeyIsPressedNR(pause_key)) {
-        _paused = !_paused;
-
-        if(_paused) {
-            _timer->Stop();
-        } else {
-            _timer->Start();
+        if(mouse.IsLBPressed()) {
+            // Make each pixel correspond to a quarter of a degree.
+            const float dx = ToRadians(0.25f * mouse.GetDX());
+            const float dy = ToRadians(0.25f * mouse.GetDY());
+    
+            // Update angles based on input to orbit camera around box.
+            _theta = WrapAngle(_theta + dx);
+            _phi = std::clamp(_phi + dy, ToRadians(1.0f), pi_f - ToRadians(1.0f));
         }
 
-        Logger::Log(std::format("Paused: {}", _paused));
+        if(mouse.IsRBPressed()) {
+            // Make each pixel correspond to 0.005 unit in the scene.
+            float dx = 0.005f * mouse.GetDX();
+            float dy = 0.005f * mouse.GetDY();
+
+            _radius = std::clamp(_radius + (dx - dy), 3.0f, 15.0f);
+        }
     }
 
-    constexpr unsigned int msaa_4x_state_change_key{GLFW_KEY_F2};
-    if(keyboard.KeyIsPressedNR(msaa_4x_state_change_key)) {
-        _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
+    // ==================== Keyboard ====================
+    {
+        Keyboard& keyboard = _window->GetKeyboard();
+
+        constexpr unsigned int pause_key{GLFW_KEY_SPACE};
+        if(keyboard.KeyIsPressedNR(pause_key)) {
+            _paused = !_paused;
+    
+            if(_paused) {
+                _timer->Stop();
+            } else {
+                _timer->Start();
+            }
+    
+            Logger::Log(std::format("Paused: {}", _paused));
+        }
+    
+        constexpr unsigned int msaa_4x_state_change_key{GLFW_KEY_F2};
+        if(keyboard.KeyIsPressedNR(msaa_4x_state_change_key)) {
+            _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
+        }
     }
 }
