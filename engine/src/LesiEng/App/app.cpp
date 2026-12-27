@@ -8,14 +8,14 @@
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
-#include <LesiEng/Graphics/Models/box.hpp>
+#include <LesiEng/App/box.hpp>
 #include <LesiEng/App/app.hpp>
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");
 
     ImGui::SliderAngle("Theta", &theta, -180.0f, 180.0f);
-    ImGui::SliderAngle("Phi", &phi, 1.0f, 179.0f);
+    ImGui::SliderAngle("Phi", &phi, 0.1f, 179.9f);
     ImGui::SliderFloat("Radius", &radius, 3.0f, 15.0f, "%.2f");
 
     ImGui::Separator();
@@ -59,10 +59,14 @@ void App::Go() {
 
         if(!_paused) {
             _graphics->BeginFrame();
-            _imgui_layer->BeginImGuiFrame();
-            ImguiDraw();
+            if(_imgui_show) {
+                _imgui_layer->BeginImGuiFrame();
+                ImguiDraw();
+            }
             Draw();
-            _imgui_layer->RenderImGui();
+            if(_imgui_show) {
+                _imgui_layer->RenderImGui();
+            }
             _graphics->EndFrame();
         } else {
             Sleep(100);
@@ -118,17 +122,17 @@ void App::ProcessInput() {
     {
         Mouse& mouse = _window->GetMouse();
 
-        if(mouse.IsLBPressed()) {
+        if(!_paused && mouse.IsLBPressed()) {
             // Make each pixel correspond to a quarter of a degree.
             const float dx = lesi_math::ToRadians(0.25f * mouse.GetDX());
             const float dy = lesi_math::ToRadians(0.25f * mouse.GetDY());
     
             // Update angles based on input to orbit camera around box.
             _theta = lesi_math::WrapAngle(_theta + dx);
-            _phi = std::clamp(_phi + dy, lesi_math::ToRadians(1.0f), lesi_math::pi_f - lesi_math::ToRadians(1.0f));
+            _phi = std::clamp(_phi + dy, lesi_math::ToRadians(0.1f), lesi_math::pi_f - lesi_math::ToRadians(0.1f));
         }
 
-        if(mouse.IsRBPressed()) {
+        if(!_paused && mouse.IsRBPressed()) {
             // Make each pixel correspond to 0.005 unit in the scene.
             float dx = 0.005f * mouse.GetDX();
             float dy = 0.005f * mouse.GetDY();
@@ -141,6 +145,7 @@ void App::ProcessInput() {
     {
         Keyboard& keyboard = _window->GetKeyboard();
 
+        // PLAY AND PAUSE
         constexpr unsigned int pause_key{GLFW_KEY_SPACE};
         if(keyboard.KeyIsPressedNR(pause_key)) {
             _paused = !_paused;
@@ -154,9 +159,17 @@ void App::ProcessInput() {
             Logger::Log(std::format("Paused: {}", _paused));
         }
     
+        // CHANGE 4X MSAA
         constexpr unsigned int msaa_4x_state_change_key{GLFW_KEY_F2};
         if(keyboard.KeyIsPressedNR(msaa_4x_state_change_key)) {
             _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
         }
+
+        // SHOW AND HIDE IMGUI WINDOWS
+        constexpr unsigned int imgui_show_key{GLFW_KEY_TAB};
+        if(keyboard.KeyIsPressedNR(imgui_show_key)) {
+            _imgui_show = !_imgui_show;
+        }
+
     }
 }

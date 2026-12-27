@@ -5,7 +5,7 @@
 #include <directx/d3dx12.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
-#include <LesiEng/Graphics/Models/box.hpp>
+#include <LesiEng/App/box.hpp>
 
 Box::Box(Graphics &graphics) {
     // ==================== Vertex Buffer ====================
