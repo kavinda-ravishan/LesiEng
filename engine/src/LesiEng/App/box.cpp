@@ -9,7 +9,7 @@
 #include <LesiEng/App/box.hpp>
 
 Box::Box(Graphics &graphics) {
-    // ==================== Vertex and Index Buffers ====================
+    // ==================== Build Box Geometry ====================
     {
         struct Vertex {
             DirectX::XMFLOAT3 pos;
