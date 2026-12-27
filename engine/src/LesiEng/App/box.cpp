@@ -54,8 +54,8 @@ Box::Box(Graphics &graphics) {
         _box_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
         _box_geo->name = "boxGeo";
 
-        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_box_geo->vertexbuffer_cpu));
-        CopyMemory(_box_geo->vertexbuffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
+        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_box_geo->vertex_buffer_cpu));
+        CopyMemory(_box_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
 
         ThrowIfFailedGfx(D3DCreateBlob(ib_byte_size, &_box_geo->index_buffer_cpu));
         CopyMemory(_box_geo->index_buffer_cpu->GetBufferPointer(), indices.data(), ib_byte_size);
@@ -256,14 +256,14 @@ void Box::Bind(Graphics& graphics) const noexcept {
 
     cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     
-    ID3D12DescriptorHeap* descriptor_heaps[1]{ _cbv_heap.Get() };
+    ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
     cmd_lst->SetDescriptorHeaps(_countof(descriptor_heaps), descriptor_heaps);
 
     cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
 
 
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[1]{ _box_geo->VertexBufferView() };
-    cmd_lst->IASetVertexBuffers(0, 1, vertex_buffers);
+    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _box_geo->VertexBufferView() };
+    cmd_lst->IASetVertexBuffers(0, _countof(vertex_buffers), vertex_buffers);
 
     D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _box_geo->IndexBufferView() };
     cmd_lst->IASetIndexBuffer(index_buffers);

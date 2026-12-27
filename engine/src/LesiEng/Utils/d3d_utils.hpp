@@ -53,7 +53,7 @@ struct MeshGeometry {
 
 	// System memory copies. Use Blobs because the vertex/index format can be generic.
 	// It is up to the client to cast appropriately.  
-	Microsoft::WRL::ComPtr<ID3DBlob> vertexbuffer_cpu{};
+	Microsoft::WRL::ComPtr<ID3DBlob> vertex_buffer_cpu{};
 	Microsoft::WRL::ComPtr<ID3DBlob> index_buffer_cpu{};
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertex_buffer_gpu{};
@@ -97,5 +97,4 @@ struct MeshGeometry {
 		index_buffer_uploader.Reset();
 	}
 };
-
 } // namespace lesi_d3d_utils
