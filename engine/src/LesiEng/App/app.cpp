@@ -90,7 +90,7 @@ void App::ImguiDraw() {
 }
 
 void App::Draw() {
-    _box->Update(_window->GetAspectRatio(), _theta, _phi, _radius);
+    _box->Update(_timer->TotalTime(), _window->GetAspectRatio(), _theta, _phi, _radius);
     _box->Bind(*_graphics);
     _box->Draw(*_graphics);
 }

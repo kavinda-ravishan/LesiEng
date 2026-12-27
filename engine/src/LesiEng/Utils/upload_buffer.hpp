@@ -12,6 +12,7 @@ class UploadBuffer final {
 public:
     UploadBuffer(ID3D12Device* device, UINT element_count, bool is_constant_buffer) 
     : 
+    _element_count(element_count), 
     _is_constant_buffer(is_constant_buffer), 
     // Constant buffer elements need to be multiples of 256 bytes.
     // This is because the hardware can only view constant data 
@@ -60,7 +61,12 @@ public:
         return _element_byte_size;
     }
 
+    UINT GetElementCount() const noexcept {
+        return _element_count;
+    }
+
 private:
+    const UINT _element_count{};
     const bool _is_constant_buffer{};
     const UINT _element_byte_size{};
     Microsoft::WRL::ComPtr<ID3D12Resource> _upload_cbuffer{};
