@@ -140,7 +140,8 @@ Box::Box(Graphics &graphics) {
         CD3DX12_ROOT_PARAMETER slot_root_parameter[1]{};
         slot_root_parameter[0].InitAsDescriptorTable(
             std::size(cbv_table), // Number of ranges
-            cbv_table             // Pointer to array of ranges
+            cbv_table,            // Pointer to array of ranges
+            D3D12_SHADER_VISIBILITY_VERTEX
         ); 
 
         // A root signature is an array of root parameters.
