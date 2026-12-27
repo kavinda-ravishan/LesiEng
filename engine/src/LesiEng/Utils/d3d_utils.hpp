@@ -1,6 +1,7 @@
 #pragma once
 #include <wrl/client.h>
 #include <directx/d3d12.h>
+#include <DirectXCollision.h>
 
 namespace lesi_d3d_utils {
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateDefaultBuffer(
@@ -33,4 +34,68 @@ Microsoft::WRL::ComPtr<ID3DBlob> CompileShader(
     const std::string&      target);
 
 Microsoft::WRL::ComPtr<ID3DBlob> LoadBinary(const std::wstring& filename);
+
+// Defines a subrange of geometry in a MeshGeometry.  This is for when multiple
+// geometries are stored in one vertex and index buffer.  It provides the offsets
+// and data needed to draw a subset of geometry stores in the vertex and index buffers.
+struct SubmeshGeometry {
+	UINT index_count{};
+	UINT start_index_location{};
+	INT base_vertex_location{};
+
+    // Bounding box of the geometry defined by this submesh. 
+	DirectX::BoundingBox bounds{};
+};
+
+struct MeshGeometry {
+	// Give it a name so we can look it up by name.
+	std::string name{};
+
+	// System memory copies. Use Blobs because the vertex/index format can be generic.
+	// It is up to the client to cast appropriately.  
+	Microsoft::WRL::ComPtr<ID3DBlob> vertexbuffer_cpu{};
+	Microsoft::WRL::ComPtr<ID3DBlob> index_buffer_cpu{};
+
+	Microsoft::WRL::ComPtr<ID3D12Resource> vertex_buffer_gpu{};
+	Microsoft::WRL::ComPtr<ID3D12Resource> index_buffer_gpu{};
+
+	Microsoft::WRL::ComPtr<ID3D12Resource> vertex_buffer_uploader{};
+	Microsoft::WRL::ComPtr<ID3D12Resource> index_buffer_uploader{};
+
+    // Data about the buffers.
+	UINT vertex_byte_stride{};
+	UINT vertex_buffer_byte_size{};
+	DXGI_FORMAT index_format{DXGI_FORMAT_R16_UINT};
+	UINT index_buffer_byte_size{};
+
+	// A MeshGeometry may store multiple geometries in one vertex/index buffer.
+	// Use this container to define the Submesh geometries so we can draw
+	// the Submeshes individually.
+	std::unordered_map<std::string, SubmeshGeometry> draw_args{};
+
+	D3D12_VERTEX_BUFFER_VIEW VertexBufferView() const noexcept {
+		D3D12_VERTEX_BUFFER_VIEW vbv;
+		vbv.BufferLocation = vertex_buffer_gpu->GetGPUVirtualAddress();
+		vbv.StrideInBytes = vertex_byte_stride;
+		vbv.SizeInBytes = vertex_buffer_byte_size;
+
+		return vbv;
+	}
+
+	D3D12_INDEX_BUFFER_VIEW IndexBufferView() const noexcept {
+		D3D12_INDEX_BUFFER_VIEW ibv;
+		ibv.BufferLocation = index_buffer_gpu->GetGPUVirtualAddress();
+		ibv.Format = index_format;
+		ibv.SizeInBytes = index_buffer_byte_size;
+
+		return ibv;
+	}
+
+	// We can free this memory after we finish upload to the GPU.
+	void DisposeUploaders() noexcept {
+		vertex_buffer_uploader.Reset();
+		index_buffer_uploader.Reset();
+	}
+};
+
 } // namespace lesi_d3d_utils

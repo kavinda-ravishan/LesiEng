@@ -7,6 +7,10 @@
 #include <LesiEng/Utils/upload_buffer.hpp>
 #include <LesiEng/Graphics/graphics_resource.hpp>
 
+namespace lesi_d3d_utils {
+    struct MeshGeometry;
+}
+
 class Box final : public GraphicsResource {
 private:
     struct ObjectConstants {
@@ -24,16 +28,19 @@ public:
     DISABLE_COPY_AND_MOVE(Box);
 
 private:
-    const UINT _num_elements{1u};
-    UINT _num_indices{};
+    const char* _box_submesh_name{"box"};
+    std::unique_ptr<lesi_d3d_utils::MeshGeometry> _box_geo{};
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> _vertex_buffer_gpu{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> _vertex_buffer_uploader{};
-    D3D12_VERTEX_BUFFER_VIEW _vertex_buffer_view{};
+    // const UINT _num_elements{1u};
+    // UINT _num_indices{};
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> _index_buffer_gpu{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> _index_buffer_uploader{};
-    D3D12_INDEX_BUFFER_VIEW _index_buffer_view{};
+    // Microsoft::WRL::ComPtr<ID3D12Resource> _vertex_buffer_gpu{};
+    // Microsoft::WRL::ComPtr<ID3D12Resource> _vertex_buffer_uploader{};
+    // D3D12_VERTEX_BUFFER_VIEW _vertex_buffer_view{};
+
+    // Microsoft::WRL::ComPtr<ID3D12Resource> _index_buffer_gpu{};
+    // Microsoft::WRL::ComPtr<ID3D12Resource> _index_buffer_uploader{};
+    // D3D12_INDEX_BUFFER_VIEW _index_buffer_view{};
 
     // ==================== CBuf ====================
     std::unique_ptr<lesi_d3d_utils::UploadBuffer<ObjectConstants>> _object_cbuff{};

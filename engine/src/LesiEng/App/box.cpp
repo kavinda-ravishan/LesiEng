@@ -3,19 +3,20 @@
 #include <directx/d3d12.h>
 #include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3dx12.h>
+#include <D3Dcompiler.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
 #include <LesiEng/App/box.hpp>
 
 Box::Box(Graphics &graphics) {
-    // ==================== Vertex Buffer ====================
+    // ==================== Vertex and Index Buffers ====================
     {
         struct Vertex {
             DirectX::XMFLOAT3 pos;
             DirectX::XMFLOAT4 color;
         };
 
-        Vertex vertices[] {
+        std::vector<Vertex> vertices {
             { DirectX::XMFLOAT3(-1.0f, -1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::White) },
             { DirectX::XMFLOAT3(-1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Black) },
             { DirectX::XMFLOAT3(+1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Red) },
@@ -26,23 +27,7 @@ Box::Box(Graphics &graphics) {
             { DirectX::XMFLOAT3(+1.0f, -1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Magenta) }
         };
 
-        const UINT64 vb_byte_size{std::size(vertices) * sizeof(Vertex)};
-        _vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
-            GetDevice(graphics),
-            GetCommandList(graphics),
-            vertices, 
-            vb_byte_size, 
-            _vertex_buffer_uploader
-        );
-
-        _vertex_buffer_view.BufferLocation = _vertex_buffer_gpu->GetGPUVirtualAddress();
-        _vertex_buffer_view.StrideInBytes = sizeof(Vertex);
-        _vertex_buffer_view.SizeInBytes = 8 * sizeof(Vertex);
-    }
-    
-    // ==================== Index Buffer ====================
-    {
-        std::uint16_t indices[] {
+        std::vector<std::uint16_t> indices {
             // front face
             0, 1, 2,
             0, 2, 3,
@@ -63,20 +48,45 @@ Box::Box(Graphics &graphics) {
             4, 3, 7
         };
 
-        _num_indices = std::size(indices);
+        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
+        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(std::uint16_t))};
 
-        const UINT ib_byte_size{_num_indices * static_cast<UINT>(sizeof(std::uint16_t))};
-        _index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+        _box_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
+        _box_geo->name = "boxGeo";
+
+        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_box_geo->vertexbuffer_cpu));
+        CopyMemory(_box_geo->vertexbuffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
+
+        ThrowIfFailedGfx(D3DCreateBlob(ib_byte_size, &_box_geo->index_buffer_cpu));
+        CopyMemory(_box_geo->index_buffer_cpu->GetBufferPointer(), indices.data(), ib_byte_size);
+
+        _box_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics), 
-            indices, 
-            ib_byte_size, 
-            _index_buffer_uploader
+            vertices.data(), 
+            vb_byte_size, 
+            _box_geo->vertex_buffer_uploader
         );
 
-        _index_buffer_view.BufferLocation = _index_buffer_gpu->GetGPUVirtualAddress();
-        _index_buffer_view.Format = DXGI_FORMAT_R16_UINT;
-        _index_buffer_view.SizeInBytes = ib_byte_size;
+        _box_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+            GetDevice(graphics),
+            GetCommandList(graphics), 
+            indices.data(), 
+            ib_byte_size, 
+            _box_geo->index_buffer_uploader
+        );
+
+        _box_geo->vertex_byte_stride = sizeof(Vertex);
+        _box_geo->vertex_buffer_byte_size = vb_byte_size;
+        _box_geo->index_format = DXGI_FORMAT_R16_UINT;
+        _box_geo->index_buffer_byte_size = ib_byte_size;
+
+        lesi_d3d_utils::SubmeshGeometry submesh{};
+        submesh.index_count = static_cast<UINT>(indices.size());
+        submesh.start_index_location = 0;
+        submesh.base_vertex_location = 0;
+
+        _box_geo->draw_args[_box_submesh_name] = submesh;
     }
 
     // ==================== Build Descriptor Heaps ====================
@@ -93,8 +103,8 @@ Box::Box(Graphics &graphics) {
         );
 
         // ==================== Build Constant Buffers ====================
-        // Constant buffer to store the constants of _num_elements object.
-        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_elements, true);
+        // Constant buffer to store the constants of 1 object.
+        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), 1, true);
         const UINT obj_cb_byte_size = _object_cbuff->GetElementByteSize();
         
         // Address to start of the buffer (0th constant buffer).
@@ -250,15 +260,15 @@ void Box::Bind(Graphics& graphics) const noexcept {
     cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
 
 
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[1]{ _vertex_buffer_view };
+    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[1]{ _box_geo->VertexBufferView() };
     cmd_lst->IASetVertexBuffers(0, 1, vertex_buffers);
 
-    D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _index_buffer_view };
+    D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _box_geo->IndexBufferView() };
     cmd_lst->IASetIndexBuffer(index_buffers);
 
     cmd_lst->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
 void Box::Draw(Graphics& graphics) const noexcept {
-    GetCommandList(graphics)->DrawIndexedInstanced(_num_indices, 1, 0, 0, 0);
+    GetCommandList(graphics)->DrawIndexedInstanced(_box_geo->draw_args[_box_submesh_name].index_count, 1, 0, 0, 0);
 }

@@ -11,15 +11,17 @@ template<typename T>
 class UploadBuffer final {
 public:
     UploadBuffer(ID3D12Device* device, UINT element_count, bool is_constant_buffer) 
-    : _is_constant_buffer(is_constant_buffer), _element_byte_size(is_constant_buffer ? lesi_d3d_utils::CalcConstantBufferByteSize(sizeof(T)) : sizeof(T))
+    : 
+    _is_constant_buffer(is_constant_buffer), 
+    // Constant buffer elements need to be multiples of 256 bytes.
+    // This is because the hardware can only view constant data 
+    // at m*256 byte offsets and of n*256 byte lengths. 
+    // typedef struct D3D12_CONSTANT_BUFFER_VIEW_DESC {
+    // UINT64 OffsetInBytes; // multiple of 256
+    // UINT   SizeInBytes;   // multiple of 256
+    // } D3D12_CONSTANT_BUFFER_VIEW_DESC;
+    _element_byte_size(is_constant_buffer ? lesi_d3d_utils::CalcConstantBufferByteSize(sizeof(T)) : sizeof(T))
     {
-        // Constant buffer elements need to be multiples of 256 bytes.
-        // This is because the hardware can only view constant data 
-        // at m*256 byte offsets and of n*256 byte lengths. 
-        // typedef struct D3D12_CONSTANT_BUFFER_VIEW_DESC {
-        // UINT64 OffsetInBytes; // multiple of 256
-        // UINT   SizeInBytes;   // multiple of 256
-        // } D3D12_CONSTANT_BUFFER_VIEW_DESC;
         auto heap_props_upload = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
         auto resource_desc_upload = CD3DX12_RESOURCE_DESC::Buffer(_element_byte_size * element_count);
         
