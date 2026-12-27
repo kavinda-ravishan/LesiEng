@@ -101,8 +101,10 @@ Box::Box(Graphics &graphics) {
             &cbv_heap_desc,
             IID_PPV_ARGS(&_cbv_heap)
         );
-
-        // ==================== Build Constant Buffers ====================
+    }
+    
+    // ==================== Build Constant Buffers ====================
+    {
         // Constant buffer to store the constants of 1 object.
         _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), 1, true);
         const UINT obj_cb_byte_size = _object_cbuff->GetElementByteSize();
