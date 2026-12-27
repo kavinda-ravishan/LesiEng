@@ -18,6 +18,8 @@ public:
     // no repeats
     bool KeyIsPressedNR(unsigned int keycode) const noexcept;
 
+    bool IsKeyStateChanged(unsigned int keycode) const noexcept;
+
     void Reset() noexcept;
 
 private:
@@ -29,6 +31,7 @@ private:
     
     char _key{'\0'};
     char _key_nr{'\0'};
-    std::bitset<_s_n_keys> _keystates{}; // no repeats
+    std::bitset<_s_n_keys> _keystates{};
     std::bitset<_s_n_keys> _keystates_nr{}; // no repeats
+    std::bitset<_s_n_keys> _keystates_sc{}; // state changed
 };

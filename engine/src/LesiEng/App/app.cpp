@@ -122,22 +122,24 @@ void App::ProcessInput() {
     {
         Mouse& mouse = _window->GetMouse();
 
-        if(!_paused && mouse.IsLBPressed()) {
-            // Make each pixel correspond to a quarter of a degree.
-            const float dx = lesi_math::ToRadians(0.25f * mouse.GetDX());
-            const float dy = lesi_math::ToRadians(0.25f * mouse.GetDY());
-    
-            // Update angles based on input to orbit camera around box.
-            _theta = lesi_math::WrapAngle(_theta + dx);
-            _phi = std::clamp(_phi + dy, lesi_math::ToRadians(0.1f), lesi_math::pi_f - lesi_math::ToRadians(0.1f));
-        }
+        if(!_paused) {
+            if(mouse.IsLBPressed()) {
+                // Make each pixel correspond to a quarter of a degree.
+                const float dx = lesi_math::ToRadians(0.25f * mouse.GetDX());
+                const float dy = lesi_math::ToRadians(0.25f * mouse.GetDY());
+        
+                // Update angles based on input to orbit camera around box.
+                _theta = lesi_math::WrapAngle(_theta + dx);
+                _phi = std::clamp(_phi + dy, lesi_math::ToRadians(0.1f), lesi_math::pi_f - lesi_math::ToRadians(0.1f));
+            }
 
-        if(!_paused && mouse.IsRBPressed()) {
-            // Make each pixel correspond to 0.005 unit in the scene.
-            float dx = 0.005f * mouse.GetDX();
-            float dy = 0.005f * mouse.GetDY();
+            if(mouse.IsRBPressed()) {
+                // Make each pixel correspond to 0.005 unit in the scene.
+                float dx = 0.005f * mouse.GetDX();
+                float dy = 0.005f * mouse.GetDY();
 
-            _radius = std::clamp(_radius + (dx - dy), 3.0f, 15.0f);
+                _radius = std::clamp(_radius + (dx - dy), 3.0f, 15.0f);
+            }
         }
     }
 
@@ -159,16 +161,22 @@ void App::ProcessInput() {
             Logger::Log(std::format("Paused: {}", _paused));
         }
     
-        // CHANGE 4X MSAA
-        constexpr unsigned int msaa_4x_state_change_key{GLFW_KEY_F2};
-        if(keyboard.KeyIsPressedNR(msaa_4x_state_change_key)) {
-            _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
-        }
+        if(!_paused) {
+            // CHANGE 4X MSAA
+            if(keyboard.KeyIsPressedNR(GLFW_KEY_F2)) {
+                _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
+            }
+    
+            // SHOW AND HIDE IMGUI WINDOWS
+            if(keyboard.KeyIsPressedNR(GLFW_KEY_TAB)) {
+                _imgui_show = !_imgui_show;
+            }
 
-        // SHOW AND HIDE IMGUI WINDOWS
-        constexpr unsigned int imgui_show_key{GLFW_KEY_TAB};
-        if(keyboard.KeyIsPressedNR(imgui_show_key)) {
-            _imgui_show = !_imgui_show;
+            // SHOW WIREFRAME
+            if(keyboard.IsKeyStateChanged(GLFW_KEY_LEFT_CONTROL)) {
+                _wireframe = !_wireframe;
+                _box->BuildPSO(*_graphics, _wireframe);
+            }
         }
 
     }

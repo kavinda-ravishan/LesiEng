@@ -34,6 +34,7 @@ private:
     bool _paused{false};
     bool _paused_by_window_focus{false};
     bool _imgui_show{true};
+    bool _wireframe{false};
 
     float _theta{};
     float _phi{};

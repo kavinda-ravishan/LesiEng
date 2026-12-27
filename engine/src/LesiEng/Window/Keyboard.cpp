@@ -18,9 +18,14 @@ bool Keyboard::KeyIsPressedNR(unsigned int keycode) const noexcept {
     return _keystates_nr[keycode];
 }
 
+bool Keyboard::IsKeyStateChanged(unsigned int keycode) const noexcept {
+    return _keystates_sc[keycode];
+}
+
 void Keyboard::Reset() noexcept {
     _key_nr = '\0';
     _keystates_nr.reset();
+    _keystates_sc.reset();
 }
 
 void Keyboard::HandleKey(void *window, int key, int scancode, int action, int mods) noexcept
@@ -36,8 +41,14 @@ void Keyboard::HandleKey(void *window, int key, int scancode, int action, int mo
         glfwSetWindowShouldClose(glfw_window, GLFW_TRUE);
     }
     
-    if(GLFW_PRESS == action) _keystates[key] = _keystates_nr[key] = true;
-    if(GLFW_RELEASE == action) _keystates[key] = _keystates_nr[key] = false;
+    if(GLFW_PRESS == action)  {
+        _keystates_sc[key] = true;
+        _keystates[key] = _keystates_nr[key] = true;
+    }
+    else if(GLFW_RELEASE == action) {
+        _keystates_sc[key] = true;
+        _keystates[key] = _keystates_nr[key] = false;
+    }
 }
 
 void Keyboard::HandleChar(void *window, unsigned int codepoint) noexcept {

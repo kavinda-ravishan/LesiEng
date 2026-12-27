@@ -184,38 +184,46 @@ Box::Box(Graphics &graphics) {
 
     // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
     {
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
-        ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
-
-        _input_layout = {
-            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
-        };
-
-        pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
-        pso_desc.pRootSignature = _root_signature.Get();
-        pso_desc.VS = 
-        { 
-            reinterpret_cast<BYTE*>(_vs_byte_code->GetBufferPointer()), 
-            _vs_byte_code->GetBufferSize() 
-        };
-        pso_desc.PS = 
-        { 
-            reinterpret_cast<BYTE*>(_ps_byte_code->GetBufferPointer()), 
-            _ps_byte_code->GetBufferSize() 
-        };
-        pso_desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-        pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
-        pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
-        pso_desc.SampleMask = UINT_MAX;
-        pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-        pso_desc.NumRenderTargets = 1;
-        pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
-        pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
-        pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
-        pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
-        ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
+        BuildPSO(graphics);
     }
+}
+
+void Box::BuildPSO(Graphics &graphics, const bool wireframe) {
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
+    ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
+
+    _input_layout = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
+    };
+
+    pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
+    pso_desc.pRootSignature = _root_signature.Get();
+    pso_desc.VS = 
+    { 
+        reinterpret_cast<BYTE*>(_vs_byte_code->GetBufferPointer()), 
+        _vs_byte_code->GetBufferSize() 
+    };
+    pso_desc.PS = 
+    { 
+        reinterpret_cast<BYTE*>(_ps_byte_code->GetBufferPointer()), 
+        _ps_byte_code->GetBufferSize() 
+    };
+    
+    pso_desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    pso_desc.RasterizerState.FillMode = wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
+    pso_desc.RasterizerState.CullMode = wireframe ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
+
+    pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+    pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+    pso_desc.SampleMask = UINT_MAX;
+    pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    pso_desc.NumRenderTargets = 1;
+    pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
+    pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
+    pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
+    pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
+    ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
 }
 
 void Box::Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept {
