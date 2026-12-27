@@ -135,10 +135,14 @@ void App::ProcessInput() {
 
             if(mouse.IsRBPressed()) {
                 // Make each pixel correspond to 0.005 unit in the scene.
-                float dx = 0.005f * mouse.GetDX();
-                float dy = 0.005f * mouse.GetDY();
-
+                const float dx = 0.005f * mouse.GetDX();
+                const float dy = 0.005f * mouse.GetDY();
                 _radius = std::clamp(_radius + (dx - dy), 3.0f, 15.0f);
+            }
+
+            if(0 != mouse.GetScrollDY()) {
+                const float dr =  0.05f * mouse.GetScrollDY();
+                _radius = std::clamp(_radius + dr, 3.0f, 15.0f);
             }
         }
     }

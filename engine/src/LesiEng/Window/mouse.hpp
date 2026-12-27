@@ -16,6 +16,7 @@ public:
     float GetYPos() const noexcept;
     float GetDX() const noexcept;
     float GetDY() const noexcept;
+    float GetScrollDY() const noexcept;
     bool IsLBPressed() const noexcept;
     bool IsRBPressed() const noexcept;
 
@@ -26,5 +27,6 @@ private:
 
 private:
     float _x{}, _y{}, _dx{}, _dy{};
+    float _scroll_dy{};
     bool _lb{false}, _rb{false};
 };

@@ -7,6 +7,7 @@
 void Mouse::Reset() noexcept {
     _dx = 0.0f;
     _dy = 0.0f;
+    _scroll_dy = 0.0f;
 }
 
 float Mouse::GetXPos() const noexcept {
@@ -24,6 +25,10 @@ float Mouse::GetDX() const noexcept {
 float Mouse::GetDY() const noexcept
 {
     return _dy;
+}
+
+float Mouse::GetScrollDY() const noexcept {
+    return _scroll_dy;
 }
 
 bool Mouse::IsLBPressed() const noexcept {
@@ -86,5 +91,7 @@ void Mouse::HandleScroll(void* window, double xoffset, double yoffset) noexcept 
     // Let imgui handle
     if (ImGui::GetIO().WantCaptureMouse) return;
 
-    Logger::Log(std::format("Scroll offset: {}", yoffset));
+    _scroll_dy = static_cast<float>(yoffset);
+
+    // Logger::Log(std::format("Scroll offset: {}", yoffset));
 }
