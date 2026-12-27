@@ -52,7 +52,7 @@ Box::Box(Graphics &graphics) {
         const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(std::uint16_t))};
 
         _box_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
-        _box_geo->name = "boxGeo";
+        _box_geo->name = "box_geo";
 
         ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_box_geo->vertex_buffer_cpu));
         CopyMemory(_box_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
@@ -128,26 +128,27 @@ Box::Box(Graphics &graphics) {
     
     // ==================== Build Root Signature ====================
     {
-        // Root parameter can be a table, root descriptor or root constants.
-        CD3DX12_ROOT_PARAMETER slot_root_parameter[1]{};
         // Create a single descriptor table of CBVs.
-        CD3DX12_DESCRIPTOR_RANGE cbv_table{};
-        cbv_table.Init(
+        CD3DX12_DESCRIPTOR_RANGE cbv_table[1]{};
+        cbv_table[0].Init(
             D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
             1, // Number of descriptors in table
-            0  // base shader register arguments are bound to for this root (register(b0))
+            0  // base shader register arguments are bound to for this root (start from register(b0))
         );
+
+        // Root parameter can be a table, root descriptor or root constants.
+        CD3DX12_ROOT_PARAMETER slot_root_parameter[1]{};
         slot_root_parameter[0].InitAsDescriptorTable(
-            1,         // Number of ranges
-            &cbv_table // Pointer to array of ranges
+            std::size(cbv_table), // Number of ranges
+            cbv_table             // Pointer to array of ranges
         ); 
 
         // A root signature is an array of root parameters.
         CD3DX12_ROOT_SIGNATURE_DESC root_sig_desc{
-            1, 
+            std::size(slot_root_parameter), 
             slot_root_parameter, 
-            0, 
-            nullptr, 
+            0,       // number of static samplers
+            nullptr, // static samplers
             D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
         };
         // create a root signature with a single slot which points to a 
@@ -178,17 +179,17 @@ Box::Box(Graphics &graphics) {
         _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
         // _vs_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
         // _ps_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
-
-        _input_layout = {
-            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
-        };
     }
 
     // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
     {
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
         ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
+
+        _input_layout = {
+            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
+        };
 
         pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
         pso_desc.pRootSignature = _root_signature.Get();
@@ -257,16 +258,16 @@ void Box::Bind(Graphics& graphics) const noexcept {
     cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     
     ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
-    cmd_lst->SetDescriptorHeaps(_countof(descriptor_heaps), descriptor_heaps);
+    cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
 
     cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
 
 
     D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _box_geo->VertexBufferView() };
-    cmd_lst->IASetVertexBuffers(0, _countof(vertex_buffers), vertex_buffers);
+    cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffers), vertex_buffers);
 
-    D3D12_INDEX_BUFFER_VIEW index_buffers[1]{ _box_geo->IndexBufferView() };
-    cmd_lst->IASetIndexBuffer(index_buffers);
+    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _box_geo->IndexBufferView();
+    cmd_lst->IASetIndexBuffer(&index_buffer_view);
 
     cmd_lst->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }

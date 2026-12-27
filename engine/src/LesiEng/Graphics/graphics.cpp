@@ -220,7 +220,7 @@ void Graphics::ExecuteCommandLists() {
  
     // Add the command list to the queue for execution.
 	ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
-	_command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
+	_command_queue->ExecuteCommandLists(std::size(cmds_lists), cmds_lists);
 }
 
 void Graphics::BeginFrame(const lesi_utils::ColorRGBA color) {
@@ -375,7 +375,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     );
     
     ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
-    _command_queue->ExecuteCommandLists(_countof(cmds_lists), cmds_lists);
+    _command_queue->ExecuteCommandLists(std::size(cmds_lists), cmds_lists);
 
 	// Wait until Init+Resize/Resize is complete.
 	WaitForGpu();

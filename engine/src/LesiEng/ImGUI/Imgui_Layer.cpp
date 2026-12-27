@@ -70,7 +70,7 @@ void ImGUILayer::RenderImGui() {
 
     // The SRV heap MUST be bound to the command list before calling RenderDrawData
     ID3D12DescriptorHeap* heaps[] = { _imgui_srv_heap.Get() };
-    command_list->SetDescriptorHeaps(_countof(heaps), heaps);
+    command_list->SetDescriptorHeaps(std::size(heaps), heaps);
 
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), command_list);
 }
