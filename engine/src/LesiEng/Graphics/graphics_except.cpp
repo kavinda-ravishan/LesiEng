@@ -8,7 +8,7 @@
 #include <vector>
 #include <LesiEng/Graphics/graphics_except.hpp>
 
-static const std::string GetDXGIErrorMessages() {
+std::string GetDXGIInfoQueueMessages() {
     std::string dxgi_error{};
 #ifndef NDEBUG
     Microsoft::WRL::ComPtr<IDXGIInfoQueue> dxgi_info_queue;
@@ -77,8 +77,8 @@ static const std::string GetDXGIErrorMessages() {
 LesiExceptGfx::LesiExceptGfx(const HRESULT error_code, const std::string& additional_info, const std::source_location location)
 : LesiExcept("", location)
 {
-    const std::string dxgi_error = GetDXGIErrorMessages();
-    if(!dxgi_error.empty()) _msg += dxgi_error;
+    const std::string dxgi_messages = GetDXGIInfoQueueMessages();
+    if(!dxgi_messages.empty()) _msg += dxgi_messages;
 
     _com_error err(error_code);
     _msg += std::format("[Error-HRESULT] {}\n",  err.ErrorMessage());

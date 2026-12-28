@@ -6,6 +6,8 @@
 #define ReleaseCom(x) { if(x){ x->Release(); x = 0; } }
 #endif
 
+std::string GetDXGIInfoQueueMessages();
+
 class LesiExceptGfx final : public LesiExcept {
 public:
     LesiExceptGfx(const HRESULT error_code, const std::string& additional_info = {}, const std::source_location location = std::source_location::current());

@@ -208,6 +208,12 @@ if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))) {
 
 Graphics::~Graphics() {
     if(_device != nullptr) WaitForGpu();
+
+    const std::string dxgi_messages = GetDXGIInfoQueueMessages();
+    if(!dxgi_messages.empty()) {
+        Logger::Log(dxgi_messages, Logger::Level::Warn);
+    }
+
     Logger::Log("Graphics destroyed");
 }
 
