@@ -65,7 +65,7 @@ static const std::string GetDXGIErrorMessages() {
                 break;
             }
 
-            dxgi_error += "\n[DXGI-" + severity + "] " + std::string(msg->pDescription);
+            dxgi_error = std::format("[{}-DXGI] {}\n", severity, msg->pDescription);
         }
 
         dxgi_info_queue->ClearStoredMessages(DXGI_DEBUG_ALL);
@@ -78,7 +78,7 @@ LesiExceptGfx::LesiExceptGfx(const HRESULT error_code, const std::string& additi
 : LesiExcept("", location)
 {
     const std::string dxgi_error = GetDXGIErrorMessages();
-    if(!dxgi_error.empty()) _msg += std::format("[Error-DXGI] {}\n",  dxgi_error);
+    if(!dxgi_error.empty()) _msg += dxgi_error;
 
     _com_error err(error_code);
     _msg += std::format("[Error-HRESULT] {}\n",  err.ErrorMessage());
