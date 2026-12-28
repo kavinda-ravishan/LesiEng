@@ -65,7 +65,8 @@ Box::Box(Graphics &graphics) {
             GetCommandList(graphics), 
             vertices.data(), 
             vb_byte_size, 
-            _box_geo->vertex_buffer_uploader
+            _box_geo->vertex_buffer_uploader, 
+            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
         );
 
         _box_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
@@ -73,7 +74,8 @@ Box::Box(Graphics &graphics) {
             GetCommandList(graphics), 
             indices.data(), 
             ib_byte_size, 
-            _box_geo->index_buffer_uploader
+            _box_geo->index_buffer_uploader, 
+            D3D12_RESOURCE_STATE_INDEX_BUFFER
         );
 
         _box_geo->vertex_byte_stride = sizeof(Vertex);

@@ -12,7 +12,8 @@ Microsoft::WRL::ComPtr<ID3D12Resource> lesi_d3d_utils::CreateDefaultBuffer(
     ID3D12GraphicsCommandList*              cmd_list,
     const void*                             init_data,
     UINT64                                  byte_size,
-    Microsoft::WRL::ComPtr<ID3D12Resource>& upload_buffer
+    Microsoft::WRL::ComPtr<ID3D12Resource>& upload_buffer, 
+    D3D12_RESOURCE_STATES                   final_state // default D3D12_RESOURCE_STATE_GENERIC_READ
 )
 {
     Microsoft::WRL::ComPtr<ID3D12Resource> default_buffer{};
@@ -73,7 +74,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> lesi_d3d_utils::CreateDefaultBuffer(
     auto resource_barrier_copy_dest2generic_read = CD3DX12_RESOURCE_BARRIER::Transition(
         default_buffer.Get(),
         D3D12_RESOURCE_STATE_COPY_DEST, 
-        D3D12_RESOURCE_STATE_GENERIC_READ
+        final_state
     );
     cmd_list->ResourceBarrier(1, &resource_barrier_copy_dest2generic_read);
     // Note: uploadBuffer has to be kept alive after the above function 

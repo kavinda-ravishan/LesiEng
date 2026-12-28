@@ -9,7 +9,8 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateDefaultBuffer(
     ID3D12GraphicsCommandList*              cmd_list,
     const void*                             init_data,
     UINT64                                  byte_size,
-    Microsoft::WRL::ComPtr<ID3D12Resource>& upload_buffer
+    Microsoft::WRL::ComPtr<ID3D12Resource>& upload_buffer,
+    D3D12_RESOURCE_STATES                   final_state // default D3D12_RESOURCE_STATE_GENERIC_READ
 );
 
 inline UINT CalcConstantBufferByteSize(UINT byteSize) noexcept {

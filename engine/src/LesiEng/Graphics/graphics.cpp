@@ -42,17 +42,24 @@ Graphics::Graphics(const int client_width, const int client_height, const std::s
     UINT dxgi_factory_flags{0};
 
 #ifndef NDEBUG
-    Microsoft::WRL::ComPtr<ID3D12Debug> debug_controller;
-    if (
-        SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))
-    ) {
-        debug_controller->EnableDebugLayer();
-        dxgi_factory_flags |= DXGI_CREATE_FACTORY_DEBUG;
+Microsoft::WRL::ComPtr<ID3D12Debug> debug_controller{};
+if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))) {
+    debug_controller->EnableDebugLayer();
 
-        Logger::Log("Graphics debug layer enabled");
+    dxgi_factory_flags |= DXGI_CREATE_FACTORY_DEBUG;
+
+    Logger::Log("D3D12 debug layer enabled");
+
+    Microsoft::WRL::ComPtr<ID3D12Debug1> debug_controller1{};
+    if (FALSE && SUCCEEDED(debug_controller.As(&debug_controller1))) {
+        debug_controller1->SetEnableGPUBasedValidation(TRUE);
+        Logger::Log("GPU-based validation enabled");
     } else {
-        Logger::Log("Failed to get debug interface (failed to enable debug layer)", Logger::Level::Warn);
+        Logger::Log("GPU-based validation unavailable", Logger::Level::Warn);
     }
+} else {
+    Logger::Log("Failed to enable D3D12 debug layer", Logger::Level::Warn);
+}
 #endif // !NDEBUG
     
     ThrowIfFailedGfx(
