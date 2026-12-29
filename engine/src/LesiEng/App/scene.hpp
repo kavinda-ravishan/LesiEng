@@ -11,15 +11,15 @@ namespace lesi_d3d_utils {
     struct MeshGeometry;
 }
 
-class Box final : public GraphicsResource {
+class Scene final : public GraphicsResource {
 private:
     struct ObjectConstants {
         DirectX::XMFLOAT4X4 world_view_proj{lesi_d3d_math::Identity4x4()};
     };
 
 public:
-    Box(class Graphics &graphics);
-    ~Box() = default;
+    Scene(class Graphics &graphics);
+    ~Scene() = default;
 
     void BuildPSO(Graphics &graphics, bool wireframe = false);
 
@@ -27,12 +27,12 @@ public:
     void Bind(Graphics &graphics) const noexcept;
     void Draw(Graphics &graphics) const noexcept;
 
-    DISABLE_COPY_AND_MOVE(Box);
+    DISABLE_COPY_AND_MOVE(Scene);
 
 private:
-    // ==================== Box Geometry ====================
+    // ==================== Scene Geometry ====================
     const char* _box_submesh_name{"box"};
-    std::unique_ptr<lesi_d3d_utils::MeshGeometry> _box_geo{};
+    std::unique_ptr<lesi_d3d_utils::MeshGeometry> _scene_geo{};
 
     // ==================== CBuf ====================
     std::unique_ptr<lesi_d3d_utils::UploadBuffer<ObjectConstants>> _object_cbuff{};

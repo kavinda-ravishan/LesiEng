@@ -8,7 +8,7 @@
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
-#include <LesiEng/App/box.hpp>
+#include <LesiEng/App/scene.hpp>
 #include <LesiEng/App/app.hpp>
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
@@ -81,7 +81,7 @@ void App::Init() {
     _phi = lesi_math::pi_f/4.0f;
     _radius = 5.0f;
 
-    _box = std::make_unique<Box>(*_graphics);
+    _scene = std::make_unique<Scene>(*_graphics);
 }
 
 void App::ImguiDraw() {
@@ -90,9 +90,9 @@ void App::ImguiDraw() {
 }
 
 void App::Draw() {
-    _box->Update(_window->GetAspectRatio(), _theta, _phi, _radius);
-    _box->Bind(*_graphics);
-    _box->Draw(*_graphics);
+    _scene->Update(_window->GetAspectRatio(), _theta, _phi, _radius);
+    _scene->Bind(*_graphics);
+    _scene->Draw(*_graphics);
 }
 
 void App::ProcessEvents() {
@@ -179,7 +179,7 @@ void App::ProcessInput() {
             // SHOW WIREFRAME
             if(keyboard.IsKeyStateChanged(GLFW_KEY_LEFT_CONTROL)) {
                 _wireframe = !_wireframe;
-                _box->BuildPSO(*_graphics, _wireframe);
+                _scene->BuildPSO(*_graphics, _wireframe);
             }
         }
 

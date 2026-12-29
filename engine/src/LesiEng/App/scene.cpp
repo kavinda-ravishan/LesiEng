@@ -6,89 +6,60 @@
 #include <D3Dcompiler.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
-#include <LesiEng/App/box.hpp>
+#include <LesiEng/Utils/geometry_generator.hpp>
+#include <LesiEng/App/scene.hpp>
 
-Box::Box(Graphics &graphics) {
-    // ==================== Build Box Geometry ====================
+Scene::Scene(Graphics &graphics) {
+    // ==================== Build Geometries ====================
     {
-        struct Vertex {
-            DirectX::XMFLOAT3 pos;
-            DirectX::XMFLOAT4 color;
-        };
+        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
 
-        std::vector<Vertex> vertices {
-            { DirectX::XMFLOAT3(-1.0f, -1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::White) },
-            { DirectX::XMFLOAT3(-1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Black) },
-            { DirectX::XMFLOAT3(+1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Red) },
-            { DirectX::XMFLOAT3(+1.0f, -1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Green) },
-            { DirectX::XMFLOAT3(-1.0f, -1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Blue) },
-            { DirectX::XMFLOAT3(-1.0f, +1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Yellow) },
-            { DirectX::XMFLOAT3(+1.0f, +1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Cyan) },
-            { DirectX::XMFLOAT3(+1.0f, -1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Magenta) }
-        };
+        const auto vertices{box.vertices};
+        const auto indices{box.indices};
 
-        std::vector<std::uint16_t> indices {
-            // front face
-            0, 1, 2,
-            0, 2, 3,
-            // back face
-            4, 6, 5,
-            4, 7, 6,
-            // left face
-            4, 5, 1,
-            4, 1, 0,
-            // right face
-            3, 2, 6,
-            3, 6, 7,
-            // top face
-            1, 5, 6,
-            1, 6, 2,
-            // bottom face
-            4, 0, 3,
-            4, 3, 7
-        };
+        _input_layout = lesi_geo_gen::GetD3DVertexLayout();
 
-        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
-        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(std::uint16_t))};
+        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(lesi_geo_gen::Vertex)};
+        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(lesi_geo_gen::index_t))};
 
-        _box_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
-        _box_geo->name = "box_geo";
+        _scene_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
+        _scene_geo->name = "scene_geo";
 
-        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_box_geo->vertex_buffer_cpu));
-        CopyMemory(_box_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
+        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_scene_geo->vertex_buffer_cpu));
+        CopyMemory(_scene_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
 
-        ThrowIfFailedGfx(D3DCreateBlob(ib_byte_size, &_box_geo->index_buffer_cpu));
-        CopyMemory(_box_geo->index_buffer_cpu->GetBufferPointer(), indices.data(), ib_byte_size);
+        ThrowIfFailedGfx(D3DCreateBlob(ib_byte_size, &_scene_geo->index_buffer_cpu));
+        CopyMemory(_scene_geo->index_buffer_cpu->GetBufferPointer(), indices.data(), ib_byte_size);
 
-        _box_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+        _scene_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics), 
             vertices.data(), 
             vb_byte_size, 
-            _box_geo->vertex_buffer_uploader, 
+            _scene_geo->vertex_buffer_uploader, 
             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
         );
 
-        _box_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+        _scene_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics), 
             indices.data(), 
             ib_byte_size, 
-            _box_geo->index_buffer_uploader, 
+            _scene_geo->index_buffer_uploader, 
             D3D12_RESOURCE_STATE_INDEX_BUFFER
         );
 
-        _box_geo->vertex_byte_stride = sizeof(Vertex);
-        _box_geo->vertex_buffer_byte_size = vb_byte_size;
-        _box_geo->index_format = DXGI_FORMAT_R16_UINT;
-        _box_geo->index_buffer_byte_size = ib_byte_size;
+        _scene_geo->vertex_byte_stride = sizeof(lesi_geo_gen::Vertex);
+        _scene_geo->vertex_buffer_byte_size = vb_byte_size;
+        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format;
+        _scene_geo->index_buffer_byte_size = ib_byte_size;
 
         lesi_d3d_utils::SubmeshGeometry submesh{};
         submesh.index_count = static_cast<UINT>(indices.size());
         submesh.start_index_location = 0;
         submesh.base_vertex_location = 0;
 
-        _box_geo->draw_args[_box_submesh_name] = submesh;
+        _scene_geo->draw_args[_box_submesh_name] = submesh;
     }
 
     // ==================== Build Descriptor Heaps ====================
@@ -190,14 +161,9 @@ Box::Box(Graphics &graphics) {
     }
 }
 
-void Box::BuildPSO(Graphics &graphics, const bool wireframe) {
+void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
     ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
-
-    _input_layout = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
-    };
 
     pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
     pso_desc.pRootSignature = _root_signature.Get();
@@ -228,7 +194,7 @@ void Box::BuildPSO(Graphics &graphics, const bool wireframe) {
     ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
 }
 
-void Box::Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept {
+void Scene::Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept {
     // Convert Spherical to Cartesian coordinates (Camera position)
     const float x = radius * sinf(phi) * cosf(theta);
     const float z = radius * sinf(phi) * sinf(theta);
@@ -259,7 +225,7 @@ void Box::Update(const float aspect_ratio, const float theta, const float phi, c
     _object_cbuff->CopyData(0, obj_constants);
 }
 
-void Box::Bind(Graphics& graphics) const noexcept {
+void Scene::Bind(Graphics& graphics) const noexcept {
     auto cmd_lst = GetCommandList(graphics);
 
 
@@ -274,15 +240,15 @@ void Box::Bind(Graphics& graphics) const noexcept {
     cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
 
 
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _box_geo->VertexBufferView() };
+    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _scene_geo->VertexBufferView() };
     cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffers), vertex_buffers);
 
-    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _box_geo->IndexBufferView();
+    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _scene_geo->IndexBufferView();
     cmd_lst->IASetIndexBuffer(&index_buffer_view);
 
     cmd_lst->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-void Box::Draw(Graphics& graphics) const noexcept {
-    GetCommandList(graphics)->DrawIndexedInstanced(_box_geo->draw_args[_box_submesh_name].index_count, 1, 0, 0, 0);
+void Scene::Draw(Graphics& graphics) const noexcept {
+    GetCommandList(graphics)->DrawIndexedInstanced(_scene_geo->draw_args[_box_submesh_name].index_count, 1, 0, 0, 0);
 }
