@@ -122,7 +122,7 @@ struct RenderItem final {
 	
 	// Index into GPU constant buffer corresponding to the ObjectCB 
 	// for this render item.
-	UINT Obj_cb_index{};
+	UINT obj_cb_index{};
 	
 	// Geometry associated with this render-item. Note that multiple
 	// render-items can share the same geometry.

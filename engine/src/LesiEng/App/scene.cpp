@@ -147,7 +147,7 @@ Scene::Scene(Graphics &graphics) {
         );
     }
 
-    // ==================== Build Shaders And Input Layout ====================
+    // ==================== Build Shaders ====================
     {
         _vs_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
         _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
