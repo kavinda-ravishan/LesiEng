@@ -116,20 +116,34 @@ Scene::Scene(Graphics &graphics) {
     // ==================== Build Root Signature ====================
     {
         // Create a single descriptor table of CBVs.
-        CD3DX12_DESCRIPTOR_RANGE cbv_table[1]{};
-        cbv_table[0].Init(
+        CD3DX12_DESCRIPTOR_RANGE cbv_obj_table[1]{};
+        cbv_obj_table[0].Init(
             D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
-            2, // Number of descriptors in table
+            1, // Number of descriptors in table
             0  // base shader register arguments are bound to for this root (start from register(b0))
         );
 
+        CD3DX12_DESCRIPTOR_RANGE cbv_pass_table[1]{};
+        cbv_pass_table[0].Init(
+            D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
+            1, // Number of descriptors in table
+            1  // base shader register arguments are bound to for this root (start from register(b1))
+        );
+
+
         // Root parameter can be a table, root descriptor or root constants.
-        CD3DX12_ROOT_PARAMETER slot_root_parameter[1]{};
+        CD3DX12_ROOT_PARAMETER slot_root_parameter[2]{};
+
         slot_root_parameter[0].InitAsDescriptorTable(
-            std::size(cbv_table), // Number of ranges
-            cbv_table,            // Pointer to array of ranges
+            std::size(cbv_obj_table), // Number of ranges
+            cbv_obj_table,                // Pointer to array of ranges
             D3D12_SHADER_VISIBILITY_VERTEX
-        ); 
+        );
+        slot_root_parameter[1].InitAsDescriptorTable(
+            std::size(cbv_pass_table), // Number of ranges
+            cbv_pass_table,            // Pointer to array of ranges
+            D3D12_SHADER_VISIBILITY_VERTEX
+        );
 
         // A root signature is an array of root parameters.
         CD3DX12_ROOT_SIGNATURE_DESC root_sig_desc{
@@ -252,7 +266,23 @@ void Scene::Bind(Graphics& graphics) const noexcept {
     ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
     cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
 
-    cmd_lst->SetGraphicsRootDescriptorTable(0, _cbv_heap->GetGPUDescriptorHandleForHeapStart());
+    {
+        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+            _cbv_heap->GetGPUDescriptorHandleForHeapStart()
+        );
+        // pass cbuff (b1)
+        const UINT pass_cbv_offset{1};
+        handle.Offset(pass_cbv_offset, _cbv_srv_uav_descriptor_size);
+        cmd_lst->SetGraphicsRootDescriptorTable(1, handle);
+    }
+    {
+        // object cbuff (b0)
+        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+            _cbv_heap->GetGPUDescriptorHandleForHeapStart()
+        );
+        cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
+    }
+
 
 
     D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _scene_geo->VertexBufferView() };
