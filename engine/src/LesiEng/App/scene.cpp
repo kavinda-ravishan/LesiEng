@@ -64,8 +64,12 @@ Scene::Scene(Graphics &graphics) {
 
     // ==================== Build Descriptor Heaps ====================
     {
+        _cbv_srv_uav_descriptor_size = GetDevice(graphics)->GetDescriptorHandleIncrementSize(
+            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
+        );
+
         D3D12_DESCRIPTOR_HEAP_DESC cbv_heap_desc{};
-        cbv_heap_desc.NumDescriptors = 1;
+        cbv_heap_desc.NumDescriptors = 2;
         cbv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         cbv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
         cbv_heap_desc.NodeMask = 0;
@@ -78,25 +82,35 @@ Scene::Scene(Graphics &graphics) {
     
     // ==================== Build Constant Buffers ====================
     {
+        D3D12_CONSTANT_BUFFER_VIEW_DESC cbv_desc_arr[2]{};
+
+        // object cbuff
         // Constant buffer to store the constants of 1 object.
         _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), 1, true);
-        const UINT obj_cb_byte_size = _object_cbuff->GetElementByteSize();
+        // 0th obj constant buffer
+        constexpr int obj_cbuf_index = 0;
+        cbv_desc_arr[0].BufferLocation = _object_cbuff->GetGPUVirtualAddress(obj_cbuf_index);
+        cbv_desc_arr[0].SizeInBytes = _object_cbuff->GetElementByteSize();
         
-        // Address to start of the buffer (0th constant buffer).
-        D3D12_GPU_VIRTUAL_ADDRESS cb_address = _object_cbuff->Resource()->GetGPUVirtualAddress();
-        
-        // Offset to the ith object constant buffer in the buffer.
-        constexpr int box_cbuf_index = 0;
-        cb_address += (box_cbuf_index * obj_cb_byte_size);
-        
-        D3D12_CONSTANT_BUFFER_VIEW_DESC cbv_desc{};
-        cbv_desc.BufferLocation = cb_address;
-        cbv_desc.SizeInBytes = obj_cb_byte_size;
-        
-        GetDevice(graphics)->CreateConstantBufferView(
-            &cbv_desc,
+        // pass cbuff
+        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<PassConstants>>(GetDevice(graphics), 1, true);
+        cbv_desc_arr[1].BufferLocation = _pass_cbuff->GetGPUVirtualAddress(0);
+        cbv_desc_arr[1].SizeInBytes = _pass_cbuff->GetElementByteSize();
+
+        // add to the heap
+        CD3DX12_CPU_DESCRIPTOR_HANDLE handle(
             _cbv_heap->GetCPUDescriptorHandleForHeapStart()
         );
+
+        for(const auto desc : cbv_desc_arr) {
+
+            GetDevice(graphics)->CreateConstantBufferView(
+                &desc,
+                handle
+            );
+
+            handle.Offset(1, _cbv_srv_uav_descriptor_size);
+        }
     }
     
     // ==================== Build Root Signature ====================
@@ -105,7 +119,7 @@ Scene::Scene(Graphics &graphics) {
         CD3DX12_DESCRIPTOR_RANGE cbv_table[1]{};
         cbv_table[0].Init(
             D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
-            1, // Number of descriptors in table
+            2, // Number of descriptors in table
             0  // base shader register arguments are bound to for this root (start from register(b0))
         );
 
@@ -214,15 +228,16 @@ void Scene::Update(const float aspect_ratio, const float theta, const float phi,
             1000.0f
         );
 
-    DirectX::XMMATRIX world_view_proj = world * view * proj;
+    DirectX::XMMATRIX view_proj = view * proj;
 
+    PassConstants pass_constants{};
     ObjectConstants obj_constants{};
-    DirectX::XMStoreFloat4x4(
-        &obj_constants.world_view_proj,
-        DirectX::XMMatrixTranspose(world_view_proj)
-    );
+
+    DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
+    DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
 
     _object_cbuff->CopyData(0, obj_constants);
+    _pass_cbuff->CopyData(0, pass_constants);
 }
 
 void Scene::Bind(Graphics& graphics) const noexcept {

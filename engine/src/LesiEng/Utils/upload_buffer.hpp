@@ -10,7 +10,7 @@ namespace lesi_d3d_utils {
 template<typename T>
 class UploadBuffer final {
 public:
-    UploadBuffer(ID3D12Device* device, UINT element_count, bool is_constant_buffer) 
+    UploadBuffer(ID3D12Device* device, const UINT element_count, const bool is_constant_buffer) 
     : 
     _is_constant_buffer(is_constant_buffer), 
     // Constant buffer elements need to be multiples of 256 bytes.
@@ -48,11 +48,11 @@ public:
 
     DISABLE_COPY_AND_MOVE(UploadBuffer);
 
-    ID3D12Resource* Resource() const noexcept {
-        return _upload_cbuffer.Get();
+    D3D12_GPU_VIRTUAL_ADDRESS GetGPUVirtualAddress(const UINT element_index) const {
+        return _upload_cbuffer->GetGPUVirtualAddress() + (element_index * _element_byte_size);
     }
 
-    void CopyData(int element_index, const T& data) noexcept {
+    void CopyData(const UINT element_index, const T& data) noexcept {
         memcpy(&_mapped_data[element_index * _element_byte_size], &data, sizeof(T));
     }
 

@@ -13,8 +13,15 @@ namespace lesi_d3d_utils {
 
 class Scene final : public GraphicsResource {
 private:
+    // struct ObjectConstants {
+    //     DirectX::XMFLOAT4X4 world_view_proj{lesi_d3d_math::Identity4x4()};
+    // };
+
+    struct PassConstants {
+        DirectX::XMFLOAT4X4 view_proj{lesi_d3d_math::Identity4x4()};
+    };
     struct ObjectConstants {
-        DirectX::XMFLOAT4X4 world_view_proj{lesi_d3d_math::Identity4x4()};
+        DirectX::XMFLOAT4X4 world{lesi_d3d_math::Identity4x4()};
     };
 
 public:
@@ -35,8 +42,10 @@ private:
     std::unique_ptr<lesi_d3d_utils::MeshGeometry> _scene_geo{};
 
     // ==================== CBuf ====================
+    std::unique_ptr<lesi_d3d_utils::UploadBuffer<PassConstants>> _pass_cbuff{};
     std::unique_ptr<lesi_d3d_utils::UploadBuffer<ObjectConstants>> _object_cbuff{};
 
+	UINT _cbv_srv_uav_descriptor_size{};
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _cbv_heap{};
     Microsoft::WRL::ComPtr<ID3D12RootSignature> _root_signature{};
 

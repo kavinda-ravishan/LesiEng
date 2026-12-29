@@ -21,7 +21,11 @@
 
 // ==================== Method 2 (using structures) ====================
 cbuffer cb_per_object : register(b0) {
-  float4x4 g_world_view_proj; 
+  float4x4 g_world;
+};
+
+cbuffer cb_pass : register(b1) {
+  float4x4 g_view_proj;
 };
 
 struct VertexIn {
@@ -37,7 +41,8 @@ struct VertexOut {
 VertexOut VS(VertexIn vin) {
   VertexOut vout;
   // Transform to homogeneous clip space.
-  vout.pos_h = mul(float4(vin.pos_l, 1.0f), g_world_view_proj);
+  float4 pos_w = mul(float4(vin.pos_l, 1.0f), g_world);
+  vout.pos_h = mul(pos_w, g_view_proj);
   // Just pass vertex color into the pixel shader.
   vout.color = vin.color;
   return vout;
