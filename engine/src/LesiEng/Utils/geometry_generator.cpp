@@ -2,6 +2,8 @@
 #include <LesiEng/Utils/geometry_generator.hpp>
 
 lesi_geo_gen::MeshData lesi_geo_gen::CreateBox() noexcept {
+    static_assert(std::same_as<MeshData::Vertex, VertexColor>, "MeshData::Vertex must be VertexColor");
+
     auto mesh_data = MeshData();
 
     mesh_data.vertices = {

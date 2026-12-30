@@ -12,15 +12,18 @@
 Scene::Scene(Graphics &graphics) {
     // ==================== Build Geometries ====================
     {
+        using Vertex = lesi_geo_gen::MeshData::Vertex;
+        using index_t = lesi_geo_gen::MeshData::index_t;
+
         const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
 
         const auto vertices{box.vertices};
         const auto indices{box.indices};
 
-        _input_layout = lesi_geo_gen::GetD3DVertexLayout();
+        _input_layout = lesi_geo_gen::GetD3DVertexLayout<Vertex>();
 
-        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(lesi_geo_gen::Vertex)};
-        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(lesi_geo_gen::index_t))};
+        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
+        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(index_t))};
 
         _scene_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
         _scene_geo->name = "scene_geo";
@@ -49,9 +52,9 @@ Scene::Scene(Graphics &graphics) {
             D3D12_RESOURCE_STATE_INDEX_BUFFER
         );
 
-        _scene_geo->vertex_byte_stride = sizeof(lesi_geo_gen::Vertex);
+        _scene_geo->vertex_byte_stride = sizeof(Vertex);
         _scene_geo->vertex_buffer_byte_size = vb_byte_size;
-        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format;
+        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
         _scene_geo->index_buffer_byte_size = ib_byte_size;
 
         lesi_d3d_utils::SubmeshGeometry submesh{};
@@ -295,5 +298,6 @@ void Scene::Bind(Graphics& graphics) const noexcept {
 }
 
 void Scene::Draw(Graphics& graphics) const noexcept {
-    GetCommandList(graphics)->DrawIndexedInstanced(_scene_geo->draw_args[_box_submesh_name].index_count, 1, 0, 0, 0);
+    const auto& submesh = _scene_geo->draw_args[_box_submesh_name];
+    GetCommandList(graphics)->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
 }
