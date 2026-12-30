@@ -12,21 +12,45 @@
 Scene::Scene(Graphics &graphics) {
     // ==================== Build Geometries ====================
     {
-        using Vertex = lesi_geo_gen::MeshData::Vertex;
+        // use VertexColor until texture impl
+        using Vertex = lesi_geo_gen::VertexColor;
+        // using Vertex = lesi_geo_gen::MeshData::Vertex;
         using index_t = lesi_geo_gen::MeshData::index_t;
 
-        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
-
-        const auto vertices{box.vertices};
-        const auto indices{box.indices};
-
         _input_layout = lesi_geo_gen::GetD3DVertexLayout<Vertex>();
+
+        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
+        const lesi_geo_gen::MeshData box2 = lesi_geo_gen::CreateBox();
+
+        const auto total_vertex_count = 
+            box.vertices.size() +
+            box2.vertices.size();
+
+        std::vector<Vertex> vertices(total_vertex_count);
+        UINT k{0};
+        for(size_t i=0; i<box.vertices.size(); ++i, ++k) {
+            vertices[k].pos = box.vertices[i].pos;
+            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::DarkGreen);
+        }
+
+        for(size_t i=0; i<box2.vertices.size(); ++i, ++k) {
+            vertices[k].pos = box2.vertices[i].pos;
+            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::Purple);
+        }
+
+        std::vector<index_t> indices{};
+        indices.insert(indices.end(), std::begin(box.indices), std::end(box.indices));
+        indices.insert(indices.end(), std::begin(box2.indices), std::end(box2.indices));
 
         const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
         const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(index_t))};
 
-        _scene_geo = std::make_unique<lesi_d3d_utils::MeshGeometry>();
+        _scene_geo = std::make_shared<lesi_d3d_utils::MeshGeometry>();
         _scene_geo->name = "scene_geo";
+        _scene_geo->vertex_byte_stride = sizeof(Vertex);
+        _scene_geo->vertex_buffer_byte_size = vb_byte_size;
+        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
+        _scene_geo->index_buffer_byte_size = ib_byte_size;
 
         ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_scene_geo->vertex_buffer_cpu));
         CopyMemory(_scene_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
@@ -52,17 +76,54 @@ Scene::Scene(Graphics &graphics) {
             D3D12_RESOURCE_STATE_INDEX_BUFFER
         );
 
-        _scene_geo->vertex_byte_stride = sizeof(Vertex);
-        _scene_geo->vertex_buffer_byte_size = vb_byte_size;
-        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
-        _scene_geo->index_buffer_byte_size = ib_byte_size;
+        // Cache the vertex offsets to each object in the concatenated vertex buffer.
+        const UINT box_vertex_offset = 0;
+        const UINT box2_vertex_offset = static_cast<UINT>(box.vertices.size());
 
-        lesi_d3d_utils::SubmeshGeometry submesh{};
-        submesh.index_count = static_cast<UINT>(indices.size());
-        submesh.start_index_location = 0;
-        submesh.base_vertex_location = 0;
+        // Cache the starting index for each object in the concatenated index buffer.
+        const UINT box_index_offset = 0;
+        const UINT box2_index_offset = static_cast<UINT>(box.indices.size());
 
-        _scene_geo->draw_args[_box_submesh_name] = submesh;
+        lesi_d3d_utils::SubmeshGeometry box_submesh{};
+        box_submesh.index_count = static_cast<UINT>(box.indices.size());
+        box_submesh.base_vertex_location = box_vertex_offset;
+        box_submesh.start_index_location = box_index_offset;
+        box_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+
+        lesi_d3d_utils::SubmeshGeometry box2_submesh{};
+        box2_submesh.index_count = static_cast<UINT>(box2.indices.size());
+        box2_submesh.base_vertex_location = box2_vertex_offset;
+        box2_submesh.start_index_location = box2_index_offset;
+        box2_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+
+        _scene_geo->draw_args[_box_submesh_name] = box_submesh;
+        _scene_geo->draw_args[_box2_submesh_name] = box2_submesh;
+    }
+
+    // ==================== Build Render Items ====================
+    {
+        RenderItem box;
+        box.geo = _scene_geo;
+        box.submesh_name = _box_submesh_name;
+        box.obj_cb_index = 0;
+        DirectX::XMStoreFloat4x4(&box.world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
+
+        RenderItem box2;
+        box2.geo = _scene_geo;
+        box2.submesh_name = _box2_submesh_name;
+        box2.obj_cb_index = 1;
+        DirectX::XMStoreFloat4x4(&box2.world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
+
+        _render_items.emplace_back(std::move(box));
+        _render_items.emplace_back(std::move(box2));
+    }
+
+    // ==================== CBV info ====================
+    {
+        _num_obj_cdvs = _render_items.size();
+        _num_pass_cdvs = 1; // one per frame
+        _num_cdvs = _num_obj_cdvs + _num_pass_cdvs;
+        _pass_cbv_offset = _num_obj_cdvs;
     }
 
     // ==================== Build Descriptor Heaps ====================
@@ -72,7 +133,7 @@ Scene::Scene(Graphics &graphics) {
         );
 
         D3D12_DESCRIPTOR_HEAP_DESC cbv_heap_desc{};
-        cbv_heap_desc.NumDescriptors = 2;
+        cbv_heap_desc.NumDescriptors = _num_cdvs;
         cbv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         cbv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
         cbv_heap_desc.NodeMask = 0;
@@ -85,20 +146,23 @@ Scene::Scene(Graphics &graphics) {
     
     // ==================== Build Constant Buffers ====================
     {
-        D3D12_CONSTANT_BUFFER_VIEW_DESC cbv_desc_arr[2]{};
+        std::vector<D3D12_CONSTANT_BUFFER_VIEW_DESC> cbv_desc_arr(_num_cdvs);
+        UINT k{0};
+        // Constant buffer to store the constants.
 
         // object cbuff
-        // Constant buffer to store the constants of 1 object.
-        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), 1, true);
-        // 0th obj constant buffer
-        constexpr int obj_cbuf_index = 0;
-        cbv_desc_arr[0].BufferLocation = _object_cbuff->GetGPUVirtualAddress(obj_cbuf_index);
-        cbv_desc_arr[0].SizeInBytes = _object_cbuff->GetElementByteSize();
+        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_obj_cdvs, true);
+        for(size_t i=0; i<_num_obj_cdvs; ++i, ++k) {
+            cbv_desc_arr[k].BufferLocation = _object_cbuff->GetGPUVirtualAddress(i);
+            cbv_desc_arr[k].SizeInBytes = _object_cbuff->GetElementByteSize();
+        }
         
         // pass cbuff
-        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<PassConstants>>(GetDevice(graphics), 1, true);
-        cbv_desc_arr[1].BufferLocation = _pass_cbuff->GetGPUVirtualAddress(0);
-        cbv_desc_arr[1].SizeInBytes = _pass_cbuff->GetElementByteSize();
+        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<PassConstants>>(GetDevice(graphics), _num_pass_cdvs, true);
+        for(size_t i=0; i<_num_pass_cdvs; ++i, ++k) {
+            cbv_desc_arr[k].BufferLocation = _pass_cbuff->GetGPUVirtualAddress(i);
+            cbv_desc_arr[k].SizeInBytes = _pass_cbuff->GetElementByteSize();
+        }
 
         // add to the heap
         CD3DX12_CPU_DESCRIPTOR_HANDLE handle(
@@ -235,7 +299,6 @@ void Scene::Update(const float aspect_ratio, const float theta, const float phi,
     DirectX::XMVECTOR target = DirectX::XMVectorZero();
     DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
-    DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
     DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, target, up);
     DirectX::XMMATRIX proj =
         DirectX::XMMatrixPerspectiveFovLH(
@@ -248,56 +311,55 @@ void Scene::Update(const float aspect_ratio, const float theta, const float phi,
     DirectX::XMMATRIX view_proj = view * proj;
 
     PassConstants pass_constants{};
-    ObjectConstants obj_constants{};
-
     DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
-    DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
-
-    _object_cbuff->CopyData(0, obj_constants);
     _pass_cbuff->CopyData(0, pass_constants);
 }
 
 void Scene::Bind(Graphics& graphics) const noexcept {
     auto cmd_lst = GetCommandList(graphics);
 
+    D3D12_VERTEX_BUFFER_VIEW vertex_buffer_views[]{ _scene_geo->VertexBufferView() };
+    cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffer_views), vertex_buffer_views);
+
+    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _scene_geo->IndexBufferView();
+    cmd_lst->IASetIndexBuffer(&index_buffer_view);
 
     cmd_lst->SetPipelineState(_pso.Get());
-
-
     cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     
     ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
     cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
 
-    {
-        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
-            _cbv_heap->GetGPUDescriptorHandleForHeapStart()
-        );
-        // pass cbuff (b1)
-        const UINT pass_cbv_offset{1};
-        handle.Offset(pass_cbv_offset, _cbv_srv_uav_descriptor_size);
-        cmd_lst->SetGraphicsRootDescriptorTable(1, handle);
-    }
-    {
-        // object cbuff (b0)
-        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
-            _cbv_heap->GetGPUDescriptorHandleForHeapStart()
-        );
-        cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
-    }
-
-
-
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffers[]{ _scene_geo->VertexBufferView() };
-    cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffers), vertex_buffers);
-
-    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _scene_geo->IndexBufferView();
-    cmd_lst->IASetIndexBuffer(&index_buffer_view);
-
-    cmd_lst->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+        _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
+        _pass_cbv_offset, 
+        _cbv_srv_uav_descriptor_size
+    );
+    // pass cbuff (b1)
+    cmd_lst->SetGraphicsRootDescriptorTable(1, handle);
 }
 
 void Scene::Draw(Graphics& graphics) const noexcept {
-    const auto& submesh = _scene_geo->draw_args[_box_submesh_name];
-    GetCommandList(graphics)->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
+    auto cmd_lst = GetCommandList(graphics);
+
+    for(const auto& render_item : _render_items) {
+        ObjectConstants obj_constants{};
+        DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&render_item.world);
+        DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
+        _object_cbuff->CopyData(render_item.obj_cb_index, obj_constants);
+
+        // bind obj cbuff
+        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+            _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
+            render_item.obj_cb_index, 
+            _cbv_srv_uav_descriptor_size
+        );
+        // object cbuff (b0)
+        cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
+
+        // draw
+        const auto& submesh = render_item.GetSubmesh();
+        cmd_lst->IASetPrimitiveTopology(submesh.primitive_type);
+        cmd_lst->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
+    }
 }

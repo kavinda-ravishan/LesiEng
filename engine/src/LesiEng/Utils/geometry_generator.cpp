@@ -2,19 +2,19 @@
 #include <LesiEng/Utils/geometry_generator.hpp>
 
 lesi_geo_gen::MeshData lesi_geo_gen::CreateBox() noexcept {
-    static_assert(std::same_as<MeshData::Vertex, VertexColor>, "MeshData::Vertex must be VertexColor");
+    static_assert(std::same_as<MeshData::Vertex, VertexPos>, "MeshData::Vertex must be VertexPos");
 
     auto mesh_data = MeshData();
 
     mesh_data.vertices = {
-        { DirectX::XMFLOAT3(-1.0f, -1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::White) },
-        { DirectX::XMFLOAT3(-1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Black) },
-        { DirectX::XMFLOAT3(+1.0f, +1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Red) },
-        { DirectX::XMFLOAT3(+1.0f, -1.0f, -1.0f), DirectX::XMFLOAT4(DirectX::Colors::Green) },
-        { DirectX::XMFLOAT3(-1.0f, -1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Blue) },
-        { DirectX::XMFLOAT3(-1.0f, +1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Yellow) },
-        { DirectX::XMFLOAT3(+1.0f, +1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Cyan) },
-        { DirectX::XMFLOAT3(+1.0f, -1.0f, +1.0f), DirectX::XMFLOAT4(DirectX::Colors::Magenta) }
+        { DirectX::XMFLOAT3(-1.0f, -1.0f, -1.0f) },
+        { DirectX::XMFLOAT3(-1.0f, +1.0f, -1.0f) },
+        { DirectX::XMFLOAT3(+1.0f, +1.0f, -1.0f) },
+        { DirectX::XMFLOAT3(+1.0f, -1.0f, -1.0f) },
+        { DirectX::XMFLOAT3(-1.0f, -1.0f, +1.0f) },
+        { DirectX::XMFLOAT3(-1.0f, +1.0f, +1.0f) },
+        { DirectX::XMFLOAT3(+1.0f, +1.0f, +1.0f) },
+        { DirectX::XMFLOAT3(+1.0f, -1.0f, +1.0f) }
     };
 
     mesh_data.indices = {

@@ -14,6 +14,10 @@ inline constexpr DXGI_FORMAT dxgi_index_format<uint16_t>{DXGI_FORMAT_R16_UINT};
 template<>
 inline constexpr DXGI_FORMAT dxgi_index_format<uint32_t>{DXGI_FORMAT_R32_UINT};
 
+struct VertexPos final {
+    DirectX::XMFLOAT3 pos;
+};
+
 struct VertexColor final {
     DirectX::XMFLOAT3 pos;
     DirectX::XMFLOAT4 color;
@@ -21,6 +25,13 @@ struct VertexColor final {
 
 template<typename T> [[nodiscard]]
 inline const std::vector<D3D12_INPUT_ELEMENT_DESC> GetD3DVertexLayout() noexcept = delete;
+
+template<> [[nodiscard]]
+inline const std::vector<D3D12_INPUT_ELEMENT_DESC> GetD3DVertexLayout<VertexPos>() noexcept {
+    return {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPos, pos), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+    };
+}
 
 template<> [[nodiscard]]
 inline const std::vector<D3D12_INPUT_ELEMENT_DESC> GetD3DVertexLayout<VertexColor>() noexcept {
@@ -33,7 +44,7 @@ inline const std::vector<D3D12_INPUT_ELEMENT_DESC> GetD3DVertexLayout<VertexColo
 struct MeshData final {
 public:
     using index_t = uint16_t;
-    using Vertex = VertexColor;
+    using Vertex = VertexPos;
 
     std::vector<Vertex> vertices{};
     std::vector<index_t> indices{};
