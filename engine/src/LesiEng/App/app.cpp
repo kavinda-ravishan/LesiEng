@@ -82,6 +82,7 @@ void App::Init() {
     _radius = 5.0f;
 
     _scene = std::make_unique<Scene>(*_graphics);
+    _scene->OnResize(_window->GetAspectRatio());
 }
 
 void App::ImguiDraw() {
@@ -90,7 +91,7 @@ void App::ImguiDraw() {
 }
 
 void App::Draw() {
-    _scene->Update(_window->GetAspectRatio(), _theta, _phi, _radius);
+    _scene->Update(_theta, _phi, _radius);
     _scene->Bind(*_graphics);
     _scene->Draw(*_graphics);
 }
@@ -102,6 +103,7 @@ void App::ProcessEvents() {
     if(_window->IsResized()) {
         const auto& window_size_state = _window->GetWindowSizeState();
         _graphics->OnResize(window_size_state.width, window_size_state.height);
+        _scene->OnResize(_window->GetAspectRatio());
     }
 
     if(_window->IsFocusChanged()) {

@@ -1,5 +1,5 @@
 #pragma once
-#include <winerror.h>
+#include <directx/d3d12.h>
 #include <LesiEng/Core/lesi_except.hpp>
 
 #ifndef ReleaseCom

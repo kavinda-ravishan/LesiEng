@@ -1,8 +1,7 @@
 #include <comdef.h>
 #include <wrl.h>
-#include <dxgidebug.h>
 #include <LesiEng/Graphics/dxgi.hpp>
-#include <directx/d3d12.h>
+#include <dxgidebug.h>
 #include <LesiEng/Core/logger.hpp>
 #include <format>
 #include <vector>

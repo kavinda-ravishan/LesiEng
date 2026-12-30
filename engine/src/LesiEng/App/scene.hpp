@@ -9,6 +9,8 @@
 
 namespace lesi_d3d_utils {
     struct MeshGeometry;
+    struct PassConstants;
+    struct ObjectConstants;
 }
 
 // Lightweight structure stores parameters to draw a shape. This will
@@ -36,31 +38,29 @@ public:
 };
 
 class Scene final : public GraphicsResource {
-private:
-    // struct ObjectConstants {
-    //     DirectX::XMFLOAT4X4 world_view_proj{lesi_d3d_math::Identity4x4()};
-    // };
-
-    struct PassConstants {
-        DirectX::XMFLOAT4X4 view_proj{lesi_d3d_math::Identity4x4()};
-    };
-    struct ObjectConstants {
-        DirectX::XMFLOAT4X4 world{lesi_d3d_math::Identity4x4()};
-    };
-
 public:
     Scene(class Graphics &graphics);
     ~Scene() = default;
+    DISABLE_COPY_AND_MOVE(Scene);
 
     void BuildPSO(Graphics &graphics, bool wireframe = false);
 
-    void Update(const float aspect_ratio, const float theta, const float phi, const float radius) noexcept;
+    void OnResize(const float aspect_ratio) noexcept;
+
+    void Update(const float theta, const float phi, const float radius) noexcept;
     void Bind(Graphics &graphics) const noexcept;
     void Draw(Graphics &graphics) const noexcept;
 
-    DISABLE_COPY_AND_MOVE(Scene);
+private:
+	void UpdateCamera(const float theta, const float phi, const float radius) noexcept;
+	void UpdateMainPassCB() noexcept;
+	void UpdateObjectCBs() noexcept;
 
 private:
+    // ==================== Camera ====================
+    DirectX::XMFLOAT4X4 _view{lesi_d3d_math::Identity4x4()};
+    DirectX::XMFLOAT4X4 _proj{lesi_d3d_math::Identity4x4()};
+
     // ==================== Scene Geometry ====================
     const char* _box_submesh_name{"box"};
     const char* _box2_submesh_name{"box2"};
@@ -73,8 +73,8 @@ private:
     UINT _num_cdvs{};
     UINT _pass_cbv_offset{};
 
-    std::unique_ptr<lesi_d3d_utils::UploadBuffer<PassConstants>> _pass_cbuff{};
-    std::unique_ptr<lesi_d3d_utils::UploadBuffer<ObjectConstants>> _object_cbuff{};
+    std::unique_ptr<lesi_d3d_utils::UploadBuffer<lesi_d3d_utils::PassConstants>> _pass_cbuff{};
+    std::unique_ptr<lesi_d3d_utils::UploadBuffer<lesi_d3d_utils::ObjectConstants>> _object_cbuff{};
 
 	UINT _cbv_srv_uav_descriptor_size{};
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> _cbv_heap{};
