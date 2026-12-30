@@ -55,7 +55,7 @@ if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))) {
         debug_controller1->SetEnableGPUBasedValidation(TRUE);
         Logger::Log("GPU-based validation enabled");
     } else {
-        Logger::Log("GPU-based validation unavailable", Logger::Level::Warn);
+        Logger::Log("GPU-based validation unavailable or disabled", Logger::Level::Warn);
     }
 } else {
     Logger::Log("Failed to enable D3D12 debug layer", Logger::Level::Warn);
