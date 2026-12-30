@@ -35,7 +35,7 @@ Microsoft::WRL::ComPtr<ID3DBlob> CompileShader(
     const std::string&      entrypoint,
     const std::string&      target);
 
-Microsoft::WRL::ComPtr<ID3DBlob> LoadBinary(const std::wstring& filename);
+Microsoft::WRL::ComPtr<ID3DBlob> LoadCompiledShader(const std::wstring& filename);
 
 // Defines a subrange of geometry in a MeshGeometry.  This is for when multiple
 // geometries are stored in one vertex and index buffer.  It provides the offsets

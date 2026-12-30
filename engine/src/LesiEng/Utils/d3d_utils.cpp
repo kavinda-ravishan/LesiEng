@@ -108,7 +108,7 @@ Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::CompileShader(
 	return byte_code;
 }
 
-Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::LoadBinary(const std::wstring &filename) {
+Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::LoadCompiledShader(const std::wstring &filename) {
     std::ifstream fin(filename, std::ios::binary);
 
     if(!fin.is_open()) {

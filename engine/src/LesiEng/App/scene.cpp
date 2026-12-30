@@ -179,8 +179,8 @@ Scene::Scene(Graphics &graphics) {
     {
         _vs_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
         _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
-        // _vs_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_vs.cso");
-        // _ps_byte_code = lesi_d3d_utils::LoadBinary(L"Engine\\Assets\\Shaders\\basic_ps.cso");
+        // _vs_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_vs.cso");
+        // _ps_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_ps.cso");
     }
 
     // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
