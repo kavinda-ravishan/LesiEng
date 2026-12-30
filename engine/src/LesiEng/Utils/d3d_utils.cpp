@@ -93,10 +93,12 @@ Microsoft::WRL::ComPtr<ID3DBlob> lesi_d3d_utils::CompileShader(
     const std::string&      target
 )
 {
-    UINT compile_flags{0u};
-#ifndef NDEBUG
+    UINT compile_flags = D3DCOMPILE_ENABLE_STRICTNESS;
+#ifdef NDEBUG
+    compile_flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+#else
 	compile_flags = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif // !NDEBUG
+#endif // NDEBUG
 
 	Microsoft::WRL::ComPtr<ID3DBlob> byte_code{};
 	Microsoft::WRL::ComPtr<ID3DBlob> errors{};
