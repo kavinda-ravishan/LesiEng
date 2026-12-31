@@ -202,7 +202,7 @@ if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))) {
     // ==================== Create RTV And DSV Descriptor Heaps ====================
     CreateRtvAndDsvDescriptorHeaps();
 
-    // ==================== Rest of the initializations ====================
+    // ==================== Rest of the initializations (and execute the init commands) ====================
     OnResize(client_width, client_height);
 }
 
@@ -383,12 +383,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     );
 
     // ==================== Execute the Init+Resize/Resize commands ====================
-    ThrowIfFailedGfx(
-        _command_list->Close()
-    );
-    
-    ID3D12CommandList* cmds_lists[] = { _command_list.Get() };
-    _command_queue->ExecuteCommandLists(std::size(cmds_lists), cmds_lists);
+    ExecuteCommandLists();
 
 	// Wait until Init+Resize/Resize is complete.
 	WaitForGpu();
