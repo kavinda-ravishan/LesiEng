@@ -55,12 +55,6 @@ Scene::Scene(Graphics &graphics) {
         _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
         _scene_geo->index_buffer_byte_size = ib_byte_size;
 
-        ThrowIfFailedGfx(D3DCreateBlob(vb_byte_size, &_scene_geo->vertex_buffer_cpu));
-        CopyMemory(_scene_geo->vertex_buffer_cpu->GetBufferPointer(), vertices.data(), vb_byte_size);
-
-        ThrowIfFailedGfx(D3DCreateBlob(ib_byte_size, &_scene_geo->index_buffer_cpu));
-        CopyMemory(_scene_geo->index_buffer_cpu->GetBufferPointer(), indices.data(), ib_byte_size);
-
         _scene_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
             GetDevice(graphics),
             GetCommandList(graphics), 

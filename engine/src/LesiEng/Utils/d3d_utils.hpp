@@ -1,7 +1,6 @@
 #pragma once
 #include <wrl/client.h>
 #include <directx/d3d12.h>
-#include <DirectXCollision.h>
 #include <unordered_map>
 #include <string>
 
@@ -46,9 +45,6 @@ struct SubmeshGeometry final {
 	UINT start_index_location{};
 	INT base_vertex_location{};
 
-    // Bounding box of the geometry defined by this submesh. 
-	DirectX::BoundingBox bounds{};
-
 	// Primitive topology.
 	D3D12_PRIMITIVE_TOPOLOGY primitive_type{D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST};
 };
@@ -56,11 +52,6 @@ struct SubmeshGeometry final {
 struct MeshGeometry final {
 	// Give it a name so we can look it up by name.
 	std::string name{};
-
-	// System memory copies. Use Blobs because the vertex/index format can be generic.
-	// It is up to the client to cast appropriately.  
-	Microsoft::WRL::ComPtr<ID3DBlob> vertex_buffer_cpu{};
-	Microsoft::WRL::ComPtr<ID3DBlob> index_buffer_cpu{};
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertex_buffer_gpu{};
 	Microsoft::WRL::ComPtr<ID3D12Resource> index_buffer_gpu{};
