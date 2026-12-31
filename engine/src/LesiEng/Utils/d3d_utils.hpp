@@ -2,6 +2,8 @@
 #include <wrl/client.h>
 #include <directx/d3d12.h>
 #include <DirectXCollision.h>
+#include <unordered_map>
+#include <string>
 
 namespace lesi_d3d_utils {
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateDefaultBuffer(

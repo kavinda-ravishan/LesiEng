@@ -6,8 +6,10 @@
 #include <D3Dcompiler.h>
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Utils/d3d_utils.hpp>
-#include <LesiEng/Utils/frame_resource.hpp>
 #include <LesiEng/Utils/geometry_generator.hpp>
+#include <LesiEng/Utils/upload_buffer.hpp>
+#include <LesiEng/App/render_item.hpp>
+#include <LesiEng/App/frame_resource.hpp>
 #include <LesiEng/App/scene.hpp>
 
 Scene::Scene(Graphics &graphics) {
@@ -105,20 +107,20 @@ Scene::Scene(Graphics &graphics) {
     {
         UINT obj_cb_index = 0;
 
-        RenderItem box;
-        box.geo = _scene_geo;
-        box.submesh_name = _box_submesh_name;
-        box.obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box.world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
+        auto box = std::make_unique<RenderItem>();
+        box->geo = _scene_geo;
+        box->submesh_name = _box_submesh_name;
+        box->obj_cb_index = obj_cb_index++;
+        DirectX::XMStoreFloat4x4(&box->world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
 
-        RenderItem box2;
-        box2.geo = _scene_geo;
-        box2.submesh_name = _box2_submesh_name;
-        box2.obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box2.world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
+        auto box2 = std::make_unique<RenderItem>();
+        box2->geo = _scene_geo;
+        box2->submesh_name = _box2_submesh_name;
+        box2->obj_cb_index = obj_cb_index++;
+        DirectX::XMStoreFloat4x4(&box2->world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
 
-        _render_items.emplace_back(std::move(box));
-        _render_items.emplace_back(std::move(box2));
+        _render_items.push_back(std::move(box));
+        _render_items.push_back(std::move(box2));
     }
 
     // ==================== CBV info ====================
@@ -154,14 +156,14 @@ Scene::Scene(Graphics &graphics) {
         // Constant buffer to store the constants.
 
         // object cbuff
-        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<lesi_d3d_utils::ObjectConstants>>(GetDevice(graphics), _num_obj_cdvs, true);
+        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_obj_cdvs, true);
         for(size_t i=0; i<_num_obj_cdvs; ++i, ++k) {
             cbv_desc_arr[k].BufferLocation = _object_cbuff->GetGPUVirtualAddress(i);
             cbv_desc_arr[k].SizeInBytes = _object_cbuff->GetElementByteSize();
         }
         
         // pass cbuff
-        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<lesi_d3d_utils::PassConstants>>(GetDevice(graphics), _num_pass_cdvs, true);
+        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<PassConstants>>(GetDevice(graphics), _num_pass_cdvs, true);
         for(size_t i=0; i<_num_pass_cdvs; ++i, ++k) {
             cbv_desc_arr[k].BufferLocation = _pass_cbuff->GetGPUVirtualAddress(i);
             cbv_desc_arr[k].SizeInBytes = _pass_cbuff->GetElementByteSize();
@@ -259,6 +261,8 @@ Scene::Scene(Graphics &graphics) {
     }
 }
 
+Scene::~Scene() {}
+
 void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
     ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
@@ -323,17 +327,17 @@ void Scene::UpdateMainPassCB() noexcept {
     DirectX::XMMATRIX view = DirectX::XMLoadFloat4x4(&_view);
     DirectX::XMMATRIX view_proj = view * proj;
 
-    lesi_d3d_utils::PassConstants pass_constants{};
+    PassConstants pass_constants{};
     DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
     _pass_cbuff->CopyData(0, pass_constants);
 }
 
 void Scene::UpdateObjectCBs() noexcept {
     for(const auto& render_item : _render_items) {
-        lesi_d3d_utils::ObjectConstants obj_constants{};
-        DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&render_item.world);
+        ObjectConstants obj_constants{};
+        DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&render_item->world);
         DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
-        _object_cbuff->CopyData(render_item.obj_cb_index, obj_constants);
+        _object_cbuff->CopyData(render_item->obj_cb_index, obj_constants);
     }
 }
 
@@ -374,14 +378,14 @@ void Scene::Draw(Graphics& graphics) const noexcept {
         // bind obj cbuff
         CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
             _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
-            render_item.obj_cb_index, 
+            render_item->obj_cb_index, 
             _cbv_srv_uav_descriptor_size
         );
         // object cbuff (b0)
         cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
 
         // draw
-        const auto& submesh = render_item.GetSubmesh();
+        const auto& submesh = render_item->GetSubmesh();
         cmd_lst->IASetPrimitiveTopology(submesh.primitive_type);
         cmd_lst->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
     }
