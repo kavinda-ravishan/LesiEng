@@ -59,14 +59,8 @@ void App::Go() {
 
         if(!_paused) {
             _graphics->BeginFrame();
-            if(_imgui_show) {
-                _imgui_layer->BeginImGuiFrame();
-                ImguiDraw();
-            }
             Draw();
-            if(_imgui_show) {
-                _imgui_layer->RenderImGui();
-            }
+            ImguiDraw();
             _graphics->EndFrame();
         } else {
             Sleep(100);
@@ -86,8 +80,14 @@ void App::Init() {
 }
 
 void App::ImguiDraw() {
-    ImGUILayer::ShowPerformanceWindow();
-    UpdateViewWindow(_theta, _phi, _radius);
+    if(_imgui_show) {
+        _imgui_layer->BeginImGuiFrame();
+        
+        ImGUILayer::ShowPerformanceWindow();
+        UpdateViewWindow(_theta, _phi, _radius);
+        
+        _imgui_layer->RenderImGui();
+    }
 }
 
 void App::Draw() {
