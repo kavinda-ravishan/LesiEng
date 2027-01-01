@@ -16,9 +16,8 @@ public:
     void Go();
 
 private:
-    void Init();
-    void ImguiDraw();
-    void Draw();
+    void InitScene();
+    void DrawScene();
 
     void ProcessEvents();
     void ProcessInput();
@@ -29,12 +28,17 @@ private:
     std::unique_ptr<class ImGUILayer> _imgui_layer{};
     std::unique_ptr<lesi_utils::GameTimer> _timer{};
     
-    std::unique_ptr<class Scene> _scene{};
+    // std::unique_ptr<class Scene> _scene{};
 
     bool _paused{false};
     bool _paused_by_window_focus{false};
     bool _imgui_show{true};
     bool _wireframe{false};
+
+    // for notify Scene
+    bool _window_size_changed{false};
+    // for notify Scene
+    bool _pso_state_changed{false};
 
     float _theta{};
     float _phi{};

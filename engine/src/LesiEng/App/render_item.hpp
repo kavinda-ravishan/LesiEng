@@ -3,6 +3,7 @@
 #include <DirectXMath.h>
 #include <memory>
 #include <string>
+#include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Math/d3d_math.hpp>
 
 namespace lesi_d3d_utils {
@@ -14,6 +15,11 @@ namespace lesi_d3d_utils {
 // vary from app-to-app.
 struct RenderItem final {
 public:
+	RenderItem();
+	~RenderItem();
+
+	DISABLE_COPY_AND_MOVE(RenderItem);
+
     const lesi_d3d_utils::SubmeshGeometry& GetSubmesh() const;
 
 public:
@@ -22,6 +28,12 @@ public:
 	// orientation, and scale of the object in the world.
 	DirectX::XMFLOAT4X4 world{lesi_d3d_math::Identity4x4()};
 	
+	// Dirty flag indicating the object data has changed and we need to update the constant buffer.
+	// Because we have an object cbuffer for each FrameResource, we have to apply the
+	// update to each FrameResource.  Thus, when we modify obect data we should set 
+	// _num_frames_dirty = NUM_FRAME_RESOURCES so that each frame resource gets the update.
+	// UINT num_frames_dirty{NUM_FRAME_RESOURCES};
+
 	// Index into GPU constant buffer corresponding to the ObjectCB 
 	// for this render item.
 	UINT obj_cb_index{};

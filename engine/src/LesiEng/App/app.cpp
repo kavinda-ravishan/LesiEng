@@ -8,8 +8,10 @@
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
-#include <LesiEng/App/scene.hpp>
+// #include <LesiEng/App/scene.hpp>
 #include <LesiEng/App/app.hpp>
+
+#define NUM_FRAMES_IN_FLIGHT 3
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");
@@ -33,8 +35,8 @@ App::App(const int width, const int height, const char* name) {
     Logger::Log("App initializing");
 
     _window = std::make_shared<Window>(width, height, name);
-    _graphics = std::make_shared<Graphics>(width, height, _window);
-    _imgui_layer = std::make_unique<ImGUILayer>(_window, _graphics);
+    _graphics = std::make_shared<Graphics>(width, height, _window, NUM_FRAMES_IN_FLIGHT);
+    _imgui_layer = std::make_unique<ImGUILayer>(_window, _graphics, NUM_FRAMES_IN_FLIGHT);
     _timer = std::make_unique<lesi_utils::GameTimer>();
 }
 
@@ -45,9 +47,9 @@ App::~App() {
 void App::Go() {
     _timer->Reset();
 
-    _graphics->ResetCommandLists();
-    Init();
-    _graphics->ExecuteCommandLists();
+    _graphics->ResetCommandList();
+    InitScene();
+    _graphics->ExecuteCommandList();
     _graphics->WaitForGpu();
 
     // Loop until the user closes the window
@@ -59,8 +61,18 @@ void App::Go() {
 
         if(!_paused) {
             _graphics->BeginFrame();
-            Draw();
-            ImguiDraw();
+            
+            DrawScene();
+                
+            if(_imgui_show) {
+                _imgui_layer->BeginImGuiFrame();
+                
+                ImGUILayer::ShowPerformanceWindow();
+                UpdateViewWindow(_theta, _phi, _radius);
+                
+                _imgui_layer->RenderImGui();
+            }
+            
             _graphics->EndFrame();
         } else {
             Sleep(100);
@@ -70,30 +82,28 @@ void App::Go() {
     }
 }
 
-void App::Init() {
+void App::InitScene() {
     _theta = lesi_math::pi_f/2.0f;
     _phi = lesi_math::pi_f/4.0f;
     _radius = 5.0f;
 
-    _scene = std::make_unique<Scene>(*_graphics);
-    _scene->OnResize(_window->GetAspectRatio());
+    // _scene = std::make_unique<Scene>(*_graphics);
+    // _scene->OnResize(_window->GetAspectRatio());
 }
 
-void App::ImguiDraw() {
-    if(_imgui_show) {
-        _imgui_layer->BeginImGuiFrame();
-        
-        ImGUILayer::ShowPerformanceWindow();
-        UpdateViewWindow(_theta, _phi, _radius);
-        
-        _imgui_layer->RenderImGui();
+void App::DrawScene() {
+    if(_window_size_changed) {
+        // _scene->OnResize(_window->GetAspectRatio());
+        _window_size_changed = false;
     }
-}
+    if(_pso_state_changed) {
+        // _scene->BuildPSO(*_graphics, _wireframe);
+        _pso_state_changed = false;
+    }
 
-void App::Draw() {
-    _scene->Update(_theta, _phi, _radius);
-    _scene->Bind(*_graphics);
-    _scene->Draw(*_graphics);
+    // _scene->Update(_theta, _phi, _radius);
+    // _scene->Bind(*_graphics);
+    // _scene->Draw(*_graphics);
 }
 
 void App::ProcessEvents() {
@@ -103,7 +113,7 @@ void App::ProcessEvents() {
     if(_window->IsResized()) {
         const auto& window_size_state = _window->GetWindowSizeState();
         _graphics->OnResize(window_size_state.width, window_size_state.height);
-        _scene->OnResize(_window->GetAspectRatio());
+        _window_size_changed = true;
     }
 
     if(_window->IsFocusChanged()) {
@@ -171,6 +181,7 @@ void App::ProcessInput() {
             // CHANGE 4X MSAA
             if(keyboard.KeyIsPressedNR(GLFW_KEY_F2)) {
                 _graphics->Set4xMsaaState(!_graphics->Get4xMsaaState());
+                _pso_state_changed = true;
             }
     
             // SHOW AND HIDE IMGUI WINDOWS
@@ -181,7 +192,7 @@ void App::ProcessInput() {
             // SHOW WIREFRAME
             if(keyboard.IsKeyStateChanged(GLFW_KEY_LEFT_CONTROL)) {
                 _wireframe = !_wireframe;
-                _scene->BuildPSO(*_graphics, _wireframe);
+                _pso_state_changed = true;
             }
         }
 

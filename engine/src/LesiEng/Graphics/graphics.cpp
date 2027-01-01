@@ -6,6 +6,30 @@
 #include <LesiEng/Graphics/graphics_except.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 
+struct GraphicsFrameResource {
+public:
+    GraphicsFrameResource(ID3D12Device* device) {
+        ThrowIfFailedGfx(
+            device->CreateCommandAllocator(
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                IID_PPV_ARGS(command_list_alloc.GetAddressOf())
+            )
+        );
+    }
+
+    ~GraphicsFrameResource() {}
+
+    DISABLE_COPY_AND_MOVE(GraphicsFrameResource);
+
+    // We cannot reset the allocator until the GPU is done processing the 
+    // commands. So each frame needs their own allocator.
+    Microsoft::WRL::ComPtr<ID3D12CommandAllocator> command_list_alloc{};
+
+    // Fence value to mark commands up to this fence point. This lets us
+    // check if these frame resources are still in use by the GPU.
+    UINT64 fence{0};
+};
+
 static void CALLBACK InfoQueuCallback(
     D3D12_MESSAGE_CATEGORY category,
     D3D12_MESSAGE_SEVERITY severity,
@@ -33,7 +57,7 @@ static void CALLBACK InfoQueuCallback(
     Logger::Log("[D3D12] " + std::string(description), log_level);
 }
 
-Graphics::Graphics(const int client_width, const int client_height, const std::shared_ptr<const Window> window)
+Graphics::Graphics(const int client_width, const int client_height, const std::shared_ptr<const Window> window, const uint32_t num_frames_in_flight)
     : _window(window)
 {
     Logger::Log("Graphics initializing");
@@ -204,6 +228,12 @@ if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller)))) {
 
     // ==================== Rest of the initializations (and execute the init commands) ====================
     OnResize(client_width, client_height);
+
+    // ==================== Build Frame Resources ====================
+    for(size_t i=0; i<num_frames_in_flight; ++i) {
+        auto frame_resource = std::make_unique<GraphicsFrameResource>(_device.Get());
+        _frame_resources.push_back(std::move(frame_resource));
+    }
 }
 
 Graphics::~Graphics() {
@@ -217,17 +247,19 @@ Graphics::~Graphics() {
     Logger::Log("Graphics destroyed");
 }
 
-void Graphics::ResetCommandLists() {
+void Graphics::ResetCommandList(ID3D12CommandAllocator* const command_list_alloc) {
+    auto* const cmd_list_alloc = command_list_alloc ? command_list_alloc : _command_list_alloc.Get();
+    
     // Reuse the memory associated with command recording.
     // We can only reset when the associated command lists have finished execution on the GPU.
-	ThrowIfFailedGfx(_command_list_alloc->Reset());
+	ThrowIfFailedGfx(cmd_list_alloc->Reset());
 
 	// A command list can be reset after it has been added to the command queue via ExecuteCommandList.
     // Reusing the command list reuses memory.
-    ThrowIfFailedGfx(_command_list->Reset(_command_list_alloc.Get(), nullptr));
+    ThrowIfFailedGfx(_command_list->Reset(cmd_list_alloc, nullptr));
 }
 
-void Graphics::ExecuteCommandLists() {
+void Graphics::ExecuteCommandList() {
     // Done recording commands.
 	ThrowIfFailedGfx(_command_list->Close());
  
@@ -237,7 +269,13 @@ void Graphics::ExecuteCommandLists() {
 }
 
 void Graphics::BeginFrame(const lesi_utils::ColorRGBA color) {
-    ResetCommandLists();
+    _curr_frame_resource_index = (_curr_frame_resource_index + 1) % _frame_resources.size();
+    _curr_frame_resource = _frame_resources[_curr_frame_resource_index].get();
+    // Has the GPU finished processing the commands of the current frame resource?
+    // If not, wait until the GPU has completed commands up to this fence point.
+    WaitForFence(_curr_frame_resource->fence);
+
+    ResetCommandList(_curr_frame_resource->command_list_alloc.Get());
 
     // Indicate a state transition on the resource usage.
     const auto resource_barrier_p2rt = CD3DX12_RESOURCE_BARRIER::Transition(
@@ -270,16 +308,15 @@ void Graphics::EndFrame() {
     );
 	_command_list->ResourceBarrier(1, &resource_barrier_rt2p);
 
-    ExecuteCommandLists();
+    ExecuteCommandList();
 	
 	// swap the back and front buffers
 	ThrowIfFailedGfx(_swap_chain->Present(1, 0));
 	_curr_back_buffer = (_curr_back_buffer + 1) % _swap_chain_buffer_count;
 
-	// Wait until frame commands are complete.  This waiting is inefficient and is
-	// done for simplicity.  Later we will show how to organize our rendering code
-	// so we do not have to wait per frame.
-	WaitForGpu();
+    // Advance the fence value to mark commands up to this fence point.
+    _curr_frame_resource->fence = ++_current_fence;
+    PutFence(_current_fence);
 }
 
 void Graphics::OnResize(const int client_width, const int client_height) {
@@ -295,9 +332,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     // Blocks the CPU until the GPU finishes all pending work, before changing any resources
 	WaitForGpu();
 
-    ThrowIfFailedGfx(
-        _command_list->Reset(_command_list_alloc.Get(), nullptr)
-    );
+    ResetCommandList();
 
 	// Release the previous resources we will be recreating.
 	for (int i = 0; i < _swap_chain_buffer_count; ++i) {
@@ -383,7 +418,7 @@ void Graphics::OnResize(const int client_width, const int client_height) {
     );
 
     // ==================== Execute the Init+Resize/Resize commands ====================
-    ExecuteCommandLists();
+    ExecuteCommandList();
 
 	// Wait until Init+Resize/Resize is complete.
 	WaitForGpu();
@@ -416,39 +451,9 @@ void Graphics::Set4xMsaaState(const bool value) {
 void Graphics::WaitForGpu() {
     // Advance the fence value to mark commands up to this fence point.
     _current_fence++;
-
-    // Add an instruction to the command queue to set a new fence point.  Because we 
-	// are on the GPU timeline, the new fence point won't be set until the GPU finishes
-	// processing all the commands prior to this Signal().
-    ThrowIfFailedGfx(
-        _command_queue->Signal(_fence.Get(), _current_fence)
-    );
-
+    PutFence(_current_fence);
 	// Wait until the GPU has completed commands up to this fence point.
-    if(_fence->GetCompletedValue() < _current_fence) {
-        HANDLE event_handle = CreateEvent(
-            nullptr,
-            FALSE,
-            FALSE,
-            nullptr
-        );
-
-        if (event_handle == nullptr) {
-            ThrowIfFailedGfx(HRESULT_FROM_WIN32(GetLastError()));
-        }
-
-        // Fire event when GPU hits current fence.  
-        ThrowIfFailedGfx(
-            _fence->SetEventOnCompletion(
-                _current_fence,
-                event_handle
-            )
-        );
-
-        // Wait until the GPU hits current fence event is fired.
-		WaitForSingleObject(event_handle, INFINITE);
-        CloseHandle(event_handle);
-	}
+    WaitForFence(_current_fence);
 }
 
 void Graphics::CreateCommandObjects()
@@ -537,6 +542,43 @@ void Graphics::CreateRtvAndDsvDescriptorHeaps() {
         _device->CreateDescriptorHeap(
         &dsv_heap_desc, IID_PPV_ARGS(&_dsv_heap))
     );
+}
+
+void Graphics::PutFence(const UINT64 fence) {
+    // Add an instruction to the command queue to set a new fence point.  Because we 
+	// are on the GPU timeline, the new fence point won't be set until the GPU finishes
+	// processing all the commands prior to this Signal().
+    ThrowIfFailedGfx(
+        _command_queue->Signal(_fence.Get(), fence)
+    );
+}
+
+void Graphics::WaitForFence(const UINT64 fence) {
+    // Wait until the GPU has completed commands up to this fence point.
+    if(_fence->GetCompletedValue() < fence) {
+        HANDLE event_handle = CreateEvent(
+            nullptr,
+            FALSE,
+            FALSE,
+            nullptr
+        );
+
+        if (event_handle == nullptr) {
+            ThrowIfFailedGfx(HRESULT_FROM_WIN32(GetLastError()));
+        }
+
+        // Fire event when GPU hits current fence.  
+        ThrowIfFailedGfx(
+            _fence->SetEventOnCompletion(
+                _current_fence,
+                event_handle
+            )
+        );
+
+        // Wait until the GPU hits current fence event is fired.
+		WaitForSingleObject(event_handle, INFINITE);
+        CloseHandle(event_handle);
+	}
 }
 
 ID3D12Resource *Graphics::CurrentBackBuffer() const {

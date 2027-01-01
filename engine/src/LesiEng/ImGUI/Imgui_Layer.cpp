@@ -7,7 +7,7 @@
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_Layer.hpp>
 
-ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::shared_ptr<Graphics> graphics) 
+ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::shared_ptr<Graphics> graphics, const uint32_t num_frames_in_flight) 
     : _window(window), _graphics(graphics)
 {
     Logger::Log("ImGUI Layer initializing");
@@ -36,7 +36,7 @@ ImGUILayer::ImGUILayer(const std::shared_ptr<const Window> window, const std::sh
     ImGui_ImplDX12_InitInfo init_info{};
     init_info.Device = GetDevice(*graphics);
     init_info.CommandQueue = GetCommandQueue(*graphics);
-    init_info.NumFramesInFlight = GetNumFramesInFlight(*graphics);
+    init_info.NumFramesInFlight = num_frames_in_flight;
     init_info.RTVFormat = GetBackBufferFormat(*graphics);
     init_info.DSVFormat = GetDepthStencilFormat(*graphics);
     init_info.SrvDescriptorHeap = _imgui_srv_heap.Get();

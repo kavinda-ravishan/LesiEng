@@ -6,7 +6,7 @@
 
 class ImGUILayer final : public GraphicsResource {
 public:
-    ImGUILayer(const std::shared_ptr<const class Window> window, const std::shared_ptr<class Graphics> graphics);
+    ImGUILayer(const std::shared_ptr<const class Window> window, const std::shared_ptr<class Graphics> graphics, const uint32_t num_frames_in_flight);
     ~ImGUILayer();
 
     DISABLE_COPY_AND_MOVE(ImGUILayer);

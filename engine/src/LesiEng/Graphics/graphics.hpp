@@ -3,6 +3,7 @@
 #include <LesiEng/Graphics/dxgi.hpp>
 #include <directx/d3d12.h>
 #include <memory>
+#include <vector>
 #include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Utils/color.hpp>
 
@@ -10,18 +11,21 @@ class Graphics final {
     friend class GraphicsResource;
 
 public:
-    Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window);
+    Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window, const uint32_t num_frames_in_flight);
     ~Graphics();
 
     DISABLE_COPY_AND_MOVE(Graphics);
 
-    void ResetCommandLists();
-    void ExecuteCommandLists();
+    void ResetCommandList(ID3D12CommandAllocator* const command_list_alloc = nullptr);
+    void ExecuteCommandList();
 
     void BeginFrame(const lesi_utils::ColorRGBA color = lesi_colors::LightSteelBlue);
     void EndFrame();
 	void WaitForGpu();
     
+    // Uses Graphics' command allocator to record and execute resize commands.
+    // Waits for all previously submitted GPU commands to complete before resizing.
+    // Blocks until all resize commands have finished executing on the GPU.
     void OnResize(const int client_width, const int client_height);
 
     bool Get4xMsaaState() const noexcept;
@@ -31,6 +35,9 @@ private:
     void CreateCommandObjects();
     void CreateSwapChain(const int client_width, const int client_height);
     void CreateRtvAndDsvDescriptorHeaps();
+
+    void PutFence(const UINT64 fence);
+    void WaitForFence(const UINT64 fence);
 
     ID3D12Resource* CurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE CurrentBackBufferView() const;
@@ -55,7 +62,6 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Device> _device{};
     Microsoft::WRL::ComPtr<IDXGISwapChain> _swap_chain{};
 
-    static constexpr int _num_frames_in_flight{1};
     static constexpr int _swap_chain_buffer_count{2};
     int _curr_back_buffer{0};
     Microsoft::WRL::ComPtr<ID3D12Resource> _swap_chain_buffer[_swap_chain_buffer_count]{};
@@ -73,6 +79,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> _command_queue{};
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _command_list_alloc{};
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _command_list{};
+
+    std::vector<std::unique_ptr<struct GraphicsFrameResource>> _frame_resources{};
+    struct GraphicsFrameResource* _curr_frame_resource{};
+    UINT _curr_frame_resource_index{0};
 
     UINT _rtv_descriptor_size{0};
 	UINT _dsv_descriptor_size{0};

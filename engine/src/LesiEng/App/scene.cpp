@@ -1,386 +1,400 @@
-#include <DirectXMath.h>
-#include <DirectXColors.h>
-#include <directx/d3d12.h>
-#include <LesiEng/Graphics/dxgi.hpp>
-#include <directx/d3dx12.h>
-#include <D3Dcompiler.h>
-#include <LesiEng/Graphics/graphics_except.hpp>
-#include <LesiEng/Utils/d3d_utils.hpp>
-#include <LesiEng/Utils/geometry_generator.hpp>
-#include <LesiEng/Utils/upload_buffer.hpp>
-#include <LesiEng/App/render_item.hpp>
-#include <LesiEng/App/frame_resource.hpp>
-#include <LesiEng/App/scene.hpp>
+// #include <DirectXMath.h>
+// #include <DirectXColors.h>
+// #include <directx/d3d12.h>
+// #include <LesiEng/Graphics/dxgi.hpp>
+// #include <directx/d3dx12.h>
+// #include <D3Dcompiler.h>
+// #include <LesiEng/Graphics/configs.hpp>
+// #include <LesiEng/Graphics/graphics_except.hpp>
+// #include <LesiEng/Utils/d3d_utils.hpp>
+// #include <LesiEng/Utils/geometry_generator.hpp>
+// #include <LesiEng/Utils/upload_buffer.hpp>
+// #include <LesiEng/App/render_item.hpp>
+// #include <LesiEng/App/frame_resource.hpp>
+// #include <LesiEng/App/scene.hpp>
 
-Scene::Scene(Graphics &graphics) {
-    // ==================== Build Geometries ====================
-    {
-        // use VertexColor until texture impl
-        using Vertex = lesi_geo_gen::VertexColor;
-        // using Vertex = lesi_geo_gen::MeshData::Vertex;
-        using index_t = lesi_geo_gen::MeshData::index_t;
+// Scene::Scene(Graphics &graphics) {
+//     // ==================== Build Geometries ====================
+//     {
+//         // use VertexColor until texture impl
+//         using Vertex = lesi_geo_gen::VertexColor;
+//         // using Vertex = lesi_geo_gen::MeshData::Vertex;
+//         using index_t = lesi_geo_gen::MeshData::index_t;
 
-        _input_layout = lesi_geo_gen::GetD3DVertexLayout<Vertex>();
+//         _input_layout = lesi_geo_gen::GetD3DVertexLayout<Vertex>();
 
-        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
-        const lesi_geo_gen::MeshData box2 = lesi_geo_gen::CreateBox();
+//         const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
+//         const lesi_geo_gen::MeshData box2 = lesi_geo_gen::CreateBox();
 
-        const auto total_vertex_count = 
-            box.vertices.size() +
-            box2.vertices.size();
+//         const auto total_vertex_count = 
+//             box.vertices.size() +
+//             box2.vertices.size();
 
-        std::vector<Vertex> vertices(total_vertex_count);
-        UINT k{0};
-        for(size_t i=0; i<box.vertices.size(); ++i, ++k) {
-            vertices[k].pos = box.vertices[i].pos;
-            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::DarkGreen);
-        }
+//         std::vector<Vertex> vertices(total_vertex_count);
+//         UINT k{0};
+//         for(size_t i=0; i<box.vertices.size(); ++i, ++k) {
+//             vertices[k].pos = box.vertices[i].pos;
+//             vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::DarkGreen);
+//         }
 
-        for(size_t i=0; i<box2.vertices.size(); ++i, ++k) {
-            vertices[k].pos = box2.vertices[i].pos;
-            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::Purple);
-        }
+//         for(size_t i=0; i<box2.vertices.size(); ++i, ++k) {
+//             vertices[k].pos = box2.vertices[i].pos;
+//             vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::Purple);
+//         }
 
-        std::vector<index_t> indices{};
-        indices.insert(indices.end(), std::begin(box.indices), std::end(box.indices));
-        indices.insert(indices.end(), std::begin(box2.indices), std::end(box2.indices));
+//         std::vector<index_t> indices{};
+//         indices.insert(indices.end(), std::begin(box.indices), std::end(box.indices));
+//         indices.insert(indices.end(), std::begin(box2.indices), std::end(box2.indices));
 
-        const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
-        const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(index_t))};
+//         const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
+//         const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(index_t))};
 
-        _scene_geo = std::make_shared<lesi_d3d_utils::MeshGeometry>();
-        _scene_geo->name = "scene_geo";
-        _scene_geo->vertex_byte_stride = sizeof(Vertex);
-        _scene_geo->vertex_buffer_byte_size = vb_byte_size;
-        _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
-        _scene_geo->index_buffer_byte_size = ib_byte_size;
+//         _scene_geo = std::make_shared<lesi_d3d_utils::MeshGeometry>();
+//         _scene_geo->name = "scene_geo";
+//         _scene_geo->vertex_byte_stride = sizeof(Vertex);
+//         _scene_geo->vertex_buffer_byte_size = vb_byte_size;
+//         _scene_geo->index_format = lesi_geo_gen::dxgi_index_format<index_t>;
+//         _scene_geo->index_buffer_byte_size = ib_byte_size;
 
-        _scene_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
-            GetDevice(graphics),
-            GetCommandList(graphics), 
-            vertices.data(), 
-            vb_byte_size, 
-            _scene_geo->vertex_buffer_uploader, 
-            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
-        );
+//         _scene_geo->vertex_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+//             GetDevice(graphics),
+//             GetCommandList(graphics), 
+//             vertices.data(), 
+//             vb_byte_size, 
+//             _scene_geo->vertex_buffer_uploader, 
+//             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
+//         );
 
-        _scene_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
-            GetDevice(graphics),
-            GetCommandList(graphics), 
-            indices.data(), 
-            ib_byte_size, 
-            _scene_geo->index_buffer_uploader, 
-            D3D12_RESOURCE_STATE_INDEX_BUFFER
-        );
+//         _scene_geo->index_buffer_gpu = lesi_d3d_utils::CreateDefaultBuffer(
+//             GetDevice(graphics),
+//             GetCommandList(graphics), 
+//             indices.data(), 
+//             ib_byte_size, 
+//             _scene_geo->index_buffer_uploader, 
+//             D3D12_RESOURCE_STATE_INDEX_BUFFER
+//         );
 
-        // Cache the vertex offsets to each object in the concatenated vertex buffer.
-        const UINT box_vertex_offset = 0;
-        const UINT box2_vertex_offset = static_cast<UINT>(box.vertices.size());
+//         // Cache the vertex offsets to each object in the concatenated vertex buffer.
+//         const UINT box_vertex_offset = 0;
+//         const UINT box2_vertex_offset = static_cast<UINT>(box.vertices.size());
 
-        // Cache the starting index for each object in the concatenated index buffer.
-        const UINT box_index_offset = 0;
-        const UINT box2_index_offset = static_cast<UINT>(box.indices.size());
+//         // Cache the starting index for each object in the concatenated index buffer.
+//         const UINT box_index_offset = 0;
+//         const UINT box2_index_offset = static_cast<UINT>(box.indices.size());
 
-        lesi_d3d_utils::SubmeshGeometry box_submesh{};
-        box_submesh.index_count = static_cast<UINT>(box.indices.size());
-        box_submesh.base_vertex_location = box_vertex_offset;
-        box_submesh.start_index_location = box_index_offset;
-        box_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+//         lesi_d3d_utils::SubmeshGeometry box_submesh{};
+//         box_submesh.index_count = static_cast<UINT>(box.indices.size());
+//         box_submesh.base_vertex_location = box_vertex_offset;
+//         box_submesh.start_index_location = box_index_offset;
+//         box_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 
-        lesi_d3d_utils::SubmeshGeometry box2_submesh{};
-        box2_submesh.index_count = static_cast<UINT>(box2.indices.size());
-        box2_submesh.base_vertex_location = box2_vertex_offset;
-        box2_submesh.start_index_location = box2_index_offset;
-        box2_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+//         lesi_d3d_utils::SubmeshGeometry box2_submesh{};
+//         box2_submesh.index_count = static_cast<UINT>(box2.indices.size());
+//         box2_submesh.base_vertex_location = box2_vertex_offset;
+//         box2_submesh.start_index_location = box2_index_offset;
+//         box2_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 
-        _scene_geo->draw_args[_box_submesh_name] = box_submesh;
-        _scene_geo->draw_args[_box2_submesh_name] = box2_submesh;
-    }
+//         _scene_geo->draw_args[_box_submesh_name] = box_submesh;
+//         _scene_geo->draw_args[_box2_submesh_name] = box2_submesh;
+//     }
 
-    // ==================== Build Render Items ====================
-    {
-        UINT obj_cb_index = 0;
+//     // ==================== Build Render Items ====================
+//     {
+//         UINT obj_cb_index = 0;
 
-        auto box = std::make_unique<RenderItem>();
-        box->geo = _scene_geo;
-        box->submesh_name = _box_submesh_name;
-        box->obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box->world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
+//         auto box = std::make_unique<RenderItem>();
+//         box->geo = _scene_geo;
+//         box->submesh_name = _box_submesh_name;
+//         box->obj_cb_index = obj_cb_index++;
+//         DirectX::XMStoreFloat4x4(&box->world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
 
-        auto box2 = std::make_unique<RenderItem>();
-        box2->geo = _scene_geo;
-        box2->submesh_name = _box2_submesh_name;
-        box2->obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box2->world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
+//         auto box2 = std::make_unique<RenderItem>();
+//         box2->geo = _scene_geo;
+//         box2->submesh_name = _box2_submesh_name;
+//         box2->obj_cb_index = obj_cb_index++;
+//         DirectX::XMStoreFloat4x4(&box2->world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
 
-        _render_items.push_back(std::move(box));
-        _render_items.push_back(std::move(box2));
-    }
-
-    // ==================== CBV info ====================
-    {
-        _num_obj_cdvs = _render_items.size();
-        _num_pass_cdvs = 1; // one per frame
-        _num_cdvs = _num_obj_cdvs + _num_pass_cdvs;
-        _pass_cbv_offset = _num_obj_cdvs;
-    }
-
-    // ==================== Build Descriptor Heaps ====================
-    {
-        _cbv_srv_uav_descriptor_size = GetDevice(graphics)->GetDescriptorHandleIncrementSize(
-            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-        );
-
-        D3D12_DESCRIPTOR_HEAP_DESC cbv_heap_desc{};
-        cbv_heap_desc.NumDescriptors = _num_cdvs;
-        cbv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-        cbv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-        cbv_heap_desc.NodeMask = 0;
-
-        GetDevice(graphics)->CreateDescriptorHeap(
-            &cbv_heap_desc,
-            IID_PPV_ARGS(&_cbv_heap)
-        );
-    }
+//         _render_items.push_back(std::move(box));
+//         _render_items.push_back(std::move(box2));
+//     }
     
-    // ==================== Build Constant Buffers ====================
-    {
-        std::vector<D3D12_CONSTANT_BUFFER_VIEW_DESC> cbv_desc_arr(_num_cdvs);
-        UINT k{0};
-        // Constant buffer to store the constants.
+//     // ==================== Build Frame Resources ====================
+//     {
+//         _frame_resource = std::make_unique<FrameResource>(GetDevice(graphics), static_cast<UINT>(_render_items.size()));
+//     }
 
-        // object cbuff
-        _object_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<ObjectConstants>>(GetDevice(graphics), _num_obj_cdvs, true);
-        for(size_t i=0; i<_num_obj_cdvs; ++i, ++k) {
-            cbv_desc_arr[k].BufferLocation = _object_cbuff->GetGPUVirtualAddress(i);
-            cbv_desc_arr[k].SizeInBytes = _object_cbuff->GetElementByteSize();
-        }
+//     // ==================== CBV info ====================
+//     {
+//         _num_obj_cdvs = _render_items.size();
+//         _num_pass_cdvs = NUM_FRAME_RESOURCES; // one per frame
+//         _num_cdvs = _num_obj_cdvs + _num_pass_cdvs;
+//         _pass_cbv_offset = _num_obj_cdvs;
+//     }
+
+//     // ==================== Build Descriptor Heaps ====================
+//     {
+//         _cbv_srv_uav_descriptor_size = GetDevice(graphics)->GetDescriptorHandleIncrementSize(
+//             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
+//         );
+
+//         D3D12_DESCRIPTOR_HEAP_DESC cbv_heap_desc{};
+//         cbv_heap_desc.NumDescriptors = _num_cdvs;
+//         cbv_heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+//         cbv_heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+//         cbv_heap_desc.NodeMask = 0;
+
+//         GetDevice(graphics)->CreateDescriptorHeap(
+//             &cbv_heap_desc,
+//             IID_PPV_ARGS(&_cbv_heap)
+//         );
+//     }
+    
+//     // ==================== Build Constant Buffers ====================
+//     {
+//         std::vector<D3D12_CONSTANT_BUFFER_VIEW_DESC> cbv_desc_arr(_num_cdvs);
+//         UINT k{0};
+//         // Constant buffer to store the constants.
+
+//         // object cbuff
+//         const auto& object_cbuff = _frame_resource->object_cbuff;
+//         for(size_t i=0; i<_num_obj_cdvs; ++i, ++k) {
+//             cbv_desc_arr[k].BufferLocation = object_cbuff->GetGPUVirtualAddress(i);
+//             cbv_desc_arr[k].SizeInBytes = object_cbuff->GetElementByteSize();
+//         }
         
-        // pass cbuff
-        _pass_cbuff = std::make_unique<lesi_d3d_utils::UploadBuffer<PassConstants>>(GetDevice(graphics), _num_pass_cdvs, true);
-        for(size_t i=0; i<_num_pass_cdvs; ++i, ++k) {
-            cbv_desc_arr[k].BufferLocation = _pass_cbuff->GetGPUVirtualAddress(i);
-            cbv_desc_arr[k].SizeInBytes = _pass_cbuff->GetElementByteSize();
-        }
+//         // pass cbuff
+//         const auto& pass_cbuff = _frame_resource->pass_cbuff;
+//         for(size_t i=0; i<_num_pass_cdvs; ++i, ++k) {
+//             cbv_desc_arr[k].BufferLocation = pass_cbuff->GetGPUVirtualAddress(i);
+//             cbv_desc_arr[k].SizeInBytes = pass_cbuff->GetElementByteSize();
+//         }
 
-        // add to the heap
-        CD3DX12_CPU_DESCRIPTOR_HANDLE handle(
-            _cbv_heap->GetCPUDescriptorHandleForHeapStart()
-        );
+//         // add to the heap
+//         CD3DX12_CPU_DESCRIPTOR_HANDLE handle(
+//             _cbv_heap->GetCPUDescriptorHandleForHeapStart()
+//         );
 
-        for(const auto desc : cbv_desc_arr) {
+//         for(const auto desc : cbv_desc_arr) {
 
-            GetDevice(graphics)->CreateConstantBufferView(
-                &desc,
-                handle
-            );
+//             GetDevice(graphics)->CreateConstantBufferView(
+//                 &desc,
+//                 handle
+//             );
 
-            handle.Offset(1, _cbv_srv_uav_descriptor_size);
-        }
-    }
+//             handle.Offset(1, _cbv_srv_uav_descriptor_size);
+//         }
+//     }
     
-    // ==================== Build Root Signature ====================
-    {
-        // Create a single descriptor table of CBVs.
-        CD3DX12_DESCRIPTOR_RANGE cbv_obj_table[1]{};
-        cbv_obj_table[0].Init(
-            D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
-            1, // Number of descriptors in table
-            0  // base shader register arguments are bound to for this root (start from register(b0))
-        );
+//     // ==================== Build Root Signature ====================
+//     {
+//         // Create a single descriptor table of CBVs.
+//         CD3DX12_DESCRIPTOR_RANGE cbv_obj_table[1]{};
+//         cbv_obj_table[0].Init(
+//             D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
+//             1, // Number of descriptors in table
+//             0  // base shader register arguments are bound to for this root (start from register(b0))
+//         );
 
-        CD3DX12_DESCRIPTOR_RANGE cbv_pass_table[1]{};
-        cbv_pass_table[0].Init(
-            D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
-            1, // Number of descriptors in table
-            1  // base shader register arguments are bound to for this root (start from register(b1))
-        );
+//         CD3DX12_DESCRIPTOR_RANGE cbv_pass_table[1]{};
+//         cbv_pass_table[0].Init(
+//             D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 
+//             1, // Number of descriptors in table
+//             1  // base shader register arguments are bound to for this root (start from register(b1))
+//         );
 
 
-        // Root parameter can be a table, root descriptor or root constants.
-        CD3DX12_ROOT_PARAMETER slot_root_parameter[2]{};
+//         // Root parameter can be a table, root descriptor or root constants.
+//         CD3DX12_ROOT_PARAMETER slot_root_parameter[2]{};
 
-        slot_root_parameter[0].InitAsDescriptorTable(
-            std::size(cbv_obj_table), // Number of ranges
-            cbv_obj_table,                // Pointer to array of ranges
-            D3D12_SHADER_VISIBILITY_VERTEX
-        );
-        slot_root_parameter[1].InitAsDescriptorTable(
-            std::size(cbv_pass_table), // Number of ranges
-            cbv_pass_table,            // Pointer to array of ranges
-            D3D12_SHADER_VISIBILITY_VERTEX
-        );
+//         slot_root_parameter[0].InitAsDescriptorTable(
+//             std::size(cbv_obj_table), // Number of ranges
+//             cbv_obj_table,                // Pointer to array of ranges
+//             D3D12_SHADER_VISIBILITY_VERTEX
+//         );
+//         slot_root_parameter[1].InitAsDescriptorTable(
+//             std::size(cbv_pass_table), // Number of ranges
+//             cbv_pass_table,            // Pointer to array of ranges
+//             D3D12_SHADER_VISIBILITY_VERTEX
+//         );
 
-        // A root signature is an array of root parameters.
-        CD3DX12_ROOT_SIGNATURE_DESC root_sig_desc{
-            std::size(slot_root_parameter), 
-            slot_root_parameter, 
-            0,       // number of static samplers
-            nullptr, // static samplers
-            D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
-        };
-        // create a root signature with a single slot which points to a 
-        // descriptor range consisting of a single constant buffer.
-        Microsoft::WRL::ComPtr<ID3DBlob> serialized_root_sig{};
-        Microsoft::WRL::ComPtr<ID3DBlob> error_blob{};
-        HRESULT hr = D3D12SerializeRootSignature(
-            &root_sig_desc, 
-            D3D_ROOT_SIGNATURE_VERSION_1,
-            serialized_root_sig.GetAddressOf(), 
-            error_blob.GetAddressOf()
-        );
-        ThrowIfFailedGfxErrBlob(hr, error_blob.Get());
+//         // A root signature is an array of root parameters.
+//         CD3DX12_ROOT_SIGNATURE_DESC root_sig_desc{
+//             std::size(slot_root_parameter), 
+//             slot_root_parameter, 
+//             0,       // number of static samplers
+//             nullptr, // static samplers
+//             D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
+//         };
+//         // create a root signature with a single slot which points to a 
+//         // descriptor range consisting of a single constant buffer.
+//         Microsoft::WRL::ComPtr<ID3DBlob> serialized_root_sig{};
+//         Microsoft::WRL::ComPtr<ID3DBlob> error_blob{};
+//         HRESULT hr = D3D12SerializeRootSignature(
+//             &root_sig_desc, 
+//             D3D_ROOT_SIGNATURE_VERSION_1,
+//             serialized_root_sig.GetAddressOf(), 
+//             error_blob.GetAddressOf()
+//         );
+//         ThrowIfFailedGfxErrBlob(hr, error_blob.Get());
 
-        ThrowIfFailedGfx(
-            GetDevice(graphics)->CreateRootSignature(
-                0,
-                serialized_root_sig->GetBufferPointer(),
-                serialized_root_sig->GetBufferSize(),
-                IID_PPV_ARGS(&_root_signature)
-            )
-        );
-    }
+//         ThrowIfFailedGfx(
+//             GetDevice(graphics)->CreateRootSignature(
+//                 0,
+//                 serialized_root_sig->GetBufferPointer(),
+//                 serialized_root_sig->GetBufferSize(),
+//                 IID_PPV_ARGS(&_root_signature)
+//             )
+//         );
+//     }
 
-    // ==================== Build Shaders ====================
-    {
-        _vs_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
-        _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
-        // _vs_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_vs.cso");
-        // _ps_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_ps.cso");
-    }
+//     // ==================== Build Shaders ====================
+//     {
+//         _vs_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "VS", "vs_5_0");
+//         _ps_byte_code = lesi_d3d_utils::CompileShader(L"Engine\\Assets\\Shaders\\basic.hlsl", nullptr, "PS", "ps_5_0");
+//         // _vs_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_vs.cso");
+//         // _ps_byte_code = lesi_d3d_utils::LoadCompiledShader(L"Engine\\Assets\\Shaders\\basic_ps.cso");
+//     }
 
-    // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
-    {
-        BuildPSO(graphics);
-    }
-}
+//     // ==================== Build PSO (PIPELINE STATE OBJECT) ====================
+//     {
+//         BuildPSO(graphics);
+//     }
+// }
 
-Scene::~Scene() {}
+// Scene::~Scene() {}
 
-void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
-    D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
-    ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
+// void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
+//     D3D12_GRAPHICS_PIPELINE_STATE_DESC pso_desc{};
+//     ZeroMemory(&pso_desc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
 
-    pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
-    pso_desc.pRootSignature = _root_signature.Get();
-    pso_desc.VS = 
-    { 
-        reinterpret_cast<BYTE*>(_vs_byte_code->GetBufferPointer()), 
-        _vs_byte_code->GetBufferSize() 
-    };
-    pso_desc.PS = 
-    { 
-        reinterpret_cast<BYTE*>(_ps_byte_code->GetBufferPointer()), 
-        _ps_byte_code->GetBufferSize() 
-    };
+//     pso_desc.InputLayout = { _input_layout.data(), (UINT)_input_layout.size() };
+//     pso_desc.pRootSignature = _root_signature.Get();
+//     pso_desc.VS = 
+//     { 
+//         reinterpret_cast<BYTE*>(_vs_byte_code->GetBufferPointer()), 
+//         _vs_byte_code->GetBufferSize() 
+//     };
+//     pso_desc.PS = 
+//     { 
+//         reinterpret_cast<BYTE*>(_ps_byte_code->GetBufferPointer()), 
+//         _ps_byte_code->GetBufferSize() 
+//     };
     
-    pso_desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-    pso_desc.RasterizerState.FillMode = wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
-    pso_desc.RasterizerState.CullMode = wireframe ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
+//     pso_desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+//     pso_desc.RasterizerState.FillMode = wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
+//     pso_desc.RasterizerState.CullMode = wireframe ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
 
-    pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
-    pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
-    pso_desc.SampleMask = UINT_MAX;
-    pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-    pso_desc.NumRenderTargets = 1;
-    pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
-    pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
-    pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
-    pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
-    ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
-}
+//     pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+//     pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+//     pso_desc.SampleMask = UINT_MAX;
+//     pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+//     pso_desc.NumRenderTargets = 1;
+//     pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
+//     pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
+//     pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
+//     pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
+//     ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
+// }
 
-void Scene::OnResize(const float aspect_ratio) noexcept {
-    DirectX::XMMATRIX proj =
-        DirectX::XMMatrixPerspectiveFovLH(
-            DirectX::XM_PIDIV4,
-            aspect_ratio,
-            1.0f,
-            1000.0f
-        );
+// void Scene::OnResize(const float aspect_ratio) noexcept {
+//     DirectX::XMMATRIX proj =
+//         DirectX::XMMatrixPerspectiveFovLH(
+//             DirectX::XM_PIDIV4,
+//             aspect_ratio,
+//             1.0f,
+//             1000.0f
+//         );
     
-    DirectX::XMStoreFloat4x4(&_proj, proj);
-}
+//     DirectX::XMStoreFloat4x4(&_proj, proj);
+// }
 
-void Scene::UpdateCamera(const float theta, const float phi, const float radius) noexcept {
-    // Convert Spherical to Cartesian coordinates (Camera position)
-    const float x = radius * sinf(phi) * cosf(theta);
-    const float z = radius * sinf(phi) * sinf(theta);
-    const float y = radius * cosf(phi);
+// void Scene::UpdateCamera(const float theta, const float phi, const float radius) noexcept {
+//     // Convert Spherical to Cartesian coordinates (Camera position)
+//     const float x = radius * sinf(phi) * cosf(theta);
+//     const float z = radius * sinf(phi) * sinf(theta);
+//     const float y = radius * cosf(phi);
 
-    DirectX::XMVECTOR pos = DirectX::XMVectorSet(x, y, z, 1.0f);
-    DirectX::XMVECTOR target = DirectX::XMVectorZero();
-    DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+//     DirectX::XMVECTOR pos = DirectX::XMVectorSet(x, y, z, 1.0f);
+//     DirectX::XMVECTOR target = DirectX::XMVectorZero();
+//     DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
-    DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, target, up);
-    DirectX::XMStoreFloat4x4(&_view, view);
-}
+//     DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, target, up);
+//     DirectX::XMStoreFloat4x4(&_view, view);
+// }
 
-void Scene::UpdateMainPassCB() noexcept {
-    DirectX::XMMATRIX proj = DirectX::XMLoadFloat4x4(&_proj);
-    DirectX::XMMATRIX view = DirectX::XMLoadFloat4x4(&_view);
-    DirectX::XMMATRIX view_proj = view * proj;
+// void Scene::UpdateMainPassCB() noexcept {
+//     DirectX::XMMATRIX proj = DirectX::XMLoadFloat4x4(&_proj);
+//     DirectX::XMMATRIX view = DirectX::XMLoadFloat4x4(&_view);
+//     DirectX::XMMATRIX view_proj = view * proj;
 
-    PassConstants pass_constants{};
-    DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
-    _pass_cbuff->CopyData(0, pass_constants);
-}
+//     PassConstants pass_constants{};
+//     DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
+//     const auto& pass_cbuff = _frame_resource->pass_cbuff;
+//     pass_cbuff->CopyData(0, pass_constants);
+// }
 
-void Scene::UpdateObjectCBs() noexcept {
-    for(const auto& render_item : _render_items) {
-        ObjectConstants obj_constants{};
-        DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&render_item->world);
-        DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
-        _object_cbuff->CopyData(render_item->obj_cb_index, obj_constants);
-    }
-}
+// void Scene::UpdateObjectCBs() noexcept {
+//     const auto& object_cbuff = _frame_resource->object_cbuff;
+//     for(auto& render_item : _render_items) {
 
-void Scene::Update(const float theta, const float phi, const float radius) noexcept {
-    UpdateCamera(theta, phi, radius);
-    UpdateMainPassCB();
-    UpdateObjectCBs();
-}
+//         if(render_item->num_frames_dirty > 0) {
+//             ObjectConstants obj_constants{};
+//             DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&render_item->world);
+//             DirectX::XMStoreFloat4x4(&obj_constants.world, DirectX::XMMatrixTranspose(world));
+//             object_cbuff->CopyData(render_item->obj_cb_index, obj_constants);
 
-void Scene::Bind(Graphics& graphics) const noexcept {
-    auto cmd_lst = GetCommandList(graphics);
+//             render_item->num_frames_dirty--;
+//         }
+//     }
+// }
 
-    D3D12_VERTEX_BUFFER_VIEW vertex_buffer_views[]{ _scene_geo->VertexBufferView() };
-    cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffer_views), vertex_buffer_views);
+// void Scene::Update(const float theta, const float phi, const float radius) noexcept {
+//     UpdateCamera(theta, phi, radius);
+//     UpdateMainPassCB();
+//     UpdateObjectCBs();
+// }
 
-    D3D12_INDEX_BUFFER_VIEW index_buffer_view = _scene_geo->IndexBufferView();
-    cmd_lst->IASetIndexBuffer(&index_buffer_view);
+// void Scene::Bind(Graphics& graphics) const noexcept {
+//     auto cmd_lst = GetCommandList(graphics);
 
-    cmd_lst->SetPipelineState(_pso.Get());
-    cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
+//     cmd_lst->SetPipelineState(_pso.Get());
+
+//     D3D12_VERTEX_BUFFER_VIEW vertex_buffer_views[]{ _scene_geo->VertexBufferView() };
+//     cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffer_views), vertex_buffer_views);
+
+//     D3D12_INDEX_BUFFER_VIEW index_buffer_view = _scene_geo->IndexBufferView();
+//     cmd_lst->IASetIndexBuffer(&index_buffer_view);
+
+//     cmd_lst->SetGraphicsRootSignature(_root_signature.Get());
     
-    ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
-    cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
+//     ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
+//     cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
 
-    CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
-        _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
-        _pass_cbv_offset, 
-        _cbv_srv_uav_descriptor_size
-    );
-    // pass cbuff (b1)
-    cmd_lst->SetGraphicsRootDescriptorTable(1, handle);
-}
+//     CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+//         _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
+//         _pass_cbv_offset, 
+//         _cbv_srv_uav_descriptor_size
+//     );
+//     // pass cbuff (b1)
+//     cmd_lst->SetGraphicsRootDescriptorTable(1, handle);
+// }
 
-void Scene::Draw(Graphics& graphics) const noexcept {
-    auto cmd_lst = GetCommandList(graphics);
+// void Scene::Draw(Graphics& graphics) const noexcept {
+//     auto cmd_lst = GetCommandList(graphics);
 
-    for(const auto& render_item : _render_items) {
-        // bind obj cbuff
-        CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
-            _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
-            render_item->obj_cb_index, 
-            _cbv_srv_uav_descriptor_size
-        );
-        // object cbuff (b0)
-        cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
+//     for(const auto& render_item : _render_items) {
+//         // bind obj cbuff
+//         CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
+//             _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
+//             render_item->obj_cb_index, 
+//             _cbv_srv_uav_descriptor_size
+//         );
+//         // object cbuff (b0)
+//         cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
 
-        // draw
-        const auto& submesh = render_item->GetSubmesh();
-        cmd_lst->IASetPrimitiveTopology(submesh.primitive_type);
-        cmd_lst->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
-    }
-}
+//         // draw
+//         const auto& submesh = render_item->GetSubmesh();
+//         cmd_lst->IASetPrimitiveTopology(submesh.primitive_type);
+//         cmd_lst->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
+//     }
+// }
