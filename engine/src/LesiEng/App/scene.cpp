@@ -307,7 +307,11 @@ void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
     pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;
     pso_desc.SampleDesc.Quality = Get4XMsaaState(graphics) ? (Get4XMsaaQuality(graphics) - 1) : 0;
     pso_desc.DSVFormat = GetDepthStencilFormat(graphics);
-    ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso)));
+
+    // Keep old PSOs alive until all in-flight frames have finished using them.
+    _pso.push({});
+    if(_pso.size() > _frame_resources.size()) _pso.pop();
+    ThrowIfFailedGfx(GetDevice(graphics)->CreateGraphicsPipelineState(&pso_desc, IID_PPV_ARGS(&_pso.back())));
 }
 
 void Scene::OnResize(const float aspect_ratio) noexcept {
@@ -376,7 +380,7 @@ void Scene::Update(const float theta, const float phi, const float radius) noexc
 void Scene::Bind(Graphics& graphics) const noexcept {
     auto cmd_lst = GetCommandList(graphics);
 
-    cmd_lst->SetPipelineState(_pso.Get());
+    cmd_lst->SetPipelineState(_pso.back().Get());
 
     D3D12_VERTEX_BUFFER_VIEW vertex_buffer_views[]{ _scene_geo->VertexBufferView() };
     cmd_lst->IASetVertexBuffers(0, std::size(vertex_buffer_views), vertex_buffer_views);

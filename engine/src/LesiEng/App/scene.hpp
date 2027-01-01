@@ -2,6 +2,7 @@
 #include <wrl/client.h>
 #include <memory>
 #include <vector>
+#include <queue>
 #include <LesiEng/Core/macros.hpp>
 #include <LesiEng/Math/d3d_math.hpp>
 #include <LesiEng/Graphics/graphics_resource.hpp>
@@ -65,5 +66,5 @@ private:
     std::vector<D3D12_INPUT_ELEMENT_DESC> _input_layout{};
 
     // ==================== PSO ====================
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> _pso{};
+    std::queue<Microsoft::WRL::ComPtr<ID3D12PipelineState>> _pso{};
 };
