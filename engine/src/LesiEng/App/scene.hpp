@@ -40,7 +40,8 @@ private:
 
     // ==================== Scene Geometry ====================
     const char* _box_submesh_name{"box"};
-    const char* _box2_submesh_name{"box2"};
+    const char* _grid_submesh_name{"grid"};
+    const char* _sphere_submesh_name{"sphere"};
     std::shared_ptr<lesi_d3d_utils::MeshGeometry> _scene_geo{};
     std::vector<std::unique_ptr<struct RenderItem>> _render_items{};
 

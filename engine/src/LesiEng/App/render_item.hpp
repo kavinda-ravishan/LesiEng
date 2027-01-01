@@ -20,8 +20,6 @@ public:
 
 	DISABLE_COPY_AND_MOVE(RenderItem);
 
-    const lesi_d3d_utils::SubmeshGeometry& GetSubmesh() const;
-
 public:
 	// World matrix of the shape that describes the object’s local space
 	// relative to the world space, which defines the position, 
@@ -41,5 +39,5 @@ public:
 	// Geometry associated with this render-item. Note that multiple
 	// render-items can share the same geometry.
 	std::shared_ptr<lesi_d3d_utils::MeshGeometry> geo{};
-    std::string submesh_name{};
+    lesi_d3d_utils::SubmeshGeometry* submesh_ptr{};
 };

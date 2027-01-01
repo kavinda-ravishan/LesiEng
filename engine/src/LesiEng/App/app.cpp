@@ -18,14 +18,14 @@ static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 
     ImGui::SliderAngle("Theta", &theta, -180.0f, 180.0f);
     ImGui::SliderAngle("Phi", &phi, 0.1f, 179.9f);
-    ImGui::SliderFloat("Radius", &radius, 3.0f, 15.0f, "%.2f");
+    ImGui::SliderFloat("Radius", &radius, 3.0f, 150.0f, "%.2f");
 
     ImGui::Separator();
 
     if (ImGui::Button("Reset Camera")) {
-        theta = lesi_math::pi_f/2.0f;
-        phi = lesi_math::pi_f/4.0f;
-        radius = 5.0f;
+        theta = 1.5f * lesi_math::pi_f;
+        phi = 0.2f * lesi_math::pi_f;
+        radius = 15.0f;
     }
 
     ImGui::End();
@@ -87,9 +87,9 @@ void App::Go() {
 }
 
 void App::InitScene() {
-    _theta = lesi_math::pi_f/2.0f;
-    _phi = lesi_math::pi_f/4.0f;
-    _radius = 5.0f;
+    _theta = 1.5f * lesi_math::pi_f;
+    _phi = 0.2f * lesi_math::pi_f;
+    _radius = 15.0f;
 
     _scene = std::make_unique<Scene>(*_graphics, NUM_FRAMES_IN_FLIGHT);
     _scene->OnResize(_window->GetAspectRatio());
@@ -151,14 +151,14 @@ void App::ProcessInput() {
 
             if(mouse.IsRBPressed()) {
                 // Make each pixel correspond to 0.005 unit in the scene.
-                const float dx = 0.005f * mouse.GetDX();
-                const float dy = 0.005f * mouse.GetDY();
-                _radius = std::clamp(_radius + (dx - dy), 3.0f, 15.0f);
+                const float dx = 0.05f * mouse.GetDX();
+                const float dy = 0.05f * mouse.GetDY();
+                _radius = std::clamp(_radius + (dx - dy), 3.0f, 150.0f);
             }
 
             if(0 != mouse.GetScrollDY()) {
                 const float dr =  0.05f * mouse.GetScrollDY();
-                _radius = std::clamp(_radius + dr, 3.0f, 15.0f);
+                _radius = std::clamp(_radius + dr, 3.0f, 150.0f);
             }
         }
     }

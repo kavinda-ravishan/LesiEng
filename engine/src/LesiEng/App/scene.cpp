@@ -25,28 +25,37 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
 
         _input_layout = lesi_geo_gen::GetD3DVertexLayout<Vertex>();
 
-        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox();
-        const lesi_geo_gen::MeshData box2 = lesi_geo_gen::CreateBox();
+        const lesi_geo_gen::MeshData box = lesi_geo_gen::CreateBox(1.5f, 0.5f, 1.5f, 3);
+        const lesi_geo_gen::MeshData grid = lesi_geo_gen::CreateGrid(20.0f, 30.0f, 60, 40);
+        const lesi_geo_gen::MeshData sphere = lesi_geo_gen::CreateSphere(0.5f, 20, 20);
+	    // const lesi_geo_gen::MeshData cylinder = lesi_geo_gen::CreateCylinder(0.5f, 0.3f, 3.0f, 20, 20);
 
         const auto total_vertex_count = 
             box.vertices.size() +
-            box2.vertices.size();
+            grid.vertices.size() +
+            sphere.vertices.size();
 
         std::vector<Vertex> vertices(total_vertex_count);
         UINT k{0};
         for(size_t i=0; i<box.vertices.size(); ++i, ++k) {
-            vertices[k].pos = box.vertices[i].pos;
+            vertices[k].position = box.vertices[i].position;
             vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::DarkGreen);
         }
 
-        for(size_t i=0; i<box2.vertices.size(); ++i, ++k) {
-            vertices[k].pos = box2.vertices[i].pos;
-            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::Purple);
+        for(size_t i=0; i<grid.vertices.size(); ++i, ++k) {
+            vertices[k].position = grid.vertices[i].position;
+            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::ForestGreen);
+        }
+
+        for(size_t i=0; i<sphere.vertices.size(); ++i, ++k) {
+            vertices[k].position = sphere.vertices[i].position;
+            vertices[k].color = DirectX::XMFLOAT4(DirectX::Colors::Crimson);
         }
 
         std::vector<index_t> indices{};
         indices.insert(indices.end(), std::begin(box.indices), std::end(box.indices));
-        indices.insert(indices.end(), std::begin(box2.indices), std::end(box2.indices));
+        indices.insert(indices.end(), std::begin(grid.indices), std::end(grid.indices));
+        indices.insert(indices.end(), std::begin(sphere.indices), std::end(sphere.indices));
 
         const UINT64 vb_byte_size{static_cast<UINT>(vertices.size()) * sizeof(Vertex)};
         const UINT ib_byte_size{static_cast<UINT>(indices.size()) * static_cast<UINT>(sizeof(index_t))};
@@ -78,11 +87,13 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
 
         // Cache the vertex offsets to each object in the concatenated vertex buffer.
         const UINT box_vertex_offset = 0;
-        const UINT box2_vertex_offset = static_cast<UINT>(box.vertices.size());
+        const UINT grid_vertex_offset = static_cast<UINT>(box.vertices.size());
+        const UINT sphere_vertex_offset = grid_vertex_offset + static_cast<UINT>(grid.vertices.size());
 
         // Cache the starting index for each object in the concatenated index buffer.
         const UINT box_index_offset = 0;
-        const UINT box2_index_offset = static_cast<UINT>(box.indices.size());
+        const UINT grid_index_offset = static_cast<UINT>(box.indices.size());
+        const UINT sphere_index_offset = grid_index_offset + static_cast<UINT>(grid.indices.size());
 
         lesi_d3d_utils::SubmeshGeometry box_submesh{};
         box_submesh.index_count = static_cast<UINT>(box.indices.size());
@@ -90,14 +101,21 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
         box_submesh.start_index_location = box_index_offset;
         box_submesh.primitive_type = _primitive_topology;
 
-        lesi_d3d_utils::SubmeshGeometry box2_submesh{};
-        box2_submesh.index_count = static_cast<UINT>(box2.indices.size());
-        box2_submesh.base_vertex_location = box2_vertex_offset;
-        box2_submesh.start_index_location = box2_index_offset;
-        box2_submesh.primitive_type = _primitive_topology;
+        lesi_d3d_utils::SubmeshGeometry grid_submesh{};
+        grid_submesh.index_count = static_cast<UINT>(grid.indices.size());
+        grid_submesh.base_vertex_location = grid_vertex_offset;
+        grid_submesh.start_index_location = grid_index_offset;
+        grid_submesh.primitive_type = _primitive_topology;
+
+        lesi_d3d_utils::SubmeshGeometry sphere_submesh{};
+        sphere_submesh.index_count = static_cast<UINT>(sphere.indices.size());
+        sphere_submesh.base_vertex_location = sphere_vertex_offset;
+        sphere_submesh.start_index_location = sphere_index_offset;
+        sphere_submesh.primitive_type = _primitive_topology;
 
         _scene_geo->draw_args[_box_submesh_name] = box_submesh;
-        _scene_geo->draw_args[_box2_submesh_name] = box2_submesh;
+        _scene_geo->draw_args[_grid_submesh_name] = grid_submesh;
+        _scene_geo->draw_args[_sphere_submesh_name] = sphere_submesh;
     }
 
     // ==================== Build Render Items ====================
@@ -106,18 +124,39 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
 
         auto box = std::make_unique<RenderItem>(num_frames_in_flight);
         box->geo = _scene_geo;
-        box->submesh_name = _box_submesh_name;
+        box->submesh_ptr = &_scene_geo->draw_args[_box_submesh_name];
         box->obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box->world, DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f) * DirectX::XMMatrixTranslation(1.5f, 1.5f, 1.5f));
-
-        auto box2 = std::make_unique<RenderItem>(num_frames_in_flight);
-        box2->geo = _scene_geo;
-        box2->submesh_name = _box2_submesh_name;
-        box2->obj_cb_index = obj_cb_index++;
-        DirectX::XMStoreFloat4x4(&box2->world, DirectX::XMMatrixScaling(0.5f, 0.5f, 0.5f) * DirectX::XMMatrixTranslation(-1.5f, -1.5f, 1.5f));
-
+        DirectX::XMStoreFloat4x4(&box->world, DirectX::XMMatrixScaling(2.0f, 2.0f, 2.0f) * DirectX::XMMatrixTranslation(0.0f, 0.5f, 0.0f));
         _render_items.push_back(std::move(box));
-        _render_items.push_back(std::move(box2));
+
+        auto grid = std::make_unique<RenderItem>(num_frames_in_flight);
+        grid->geo = _scene_geo;
+        grid->submesh_ptr = &_scene_geo->draw_args[_grid_submesh_name];
+        grid->obj_cb_index = obj_cb_index++;
+        grid->world = lesi_d3d_math::Identity4x4();
+        _render_items.push_back(std::move(grid));
+
+        for(int i = 0; i < 5; ++i)
+        {
+            auto left_sphere = std::make_unique<RenderItem>(num_frames_in_flight);
+            auto right_sphere = std::make_unique<RenderItem>(num_frames_in_flight);
+
+            DirectX::XMMATRIX left_sphere_world = DirectX::XMMatrixTranslation(-5.0f, 3.5f, -10.0f + i*5.0f);
+            DirectX::XMMATRIX right_sphere_world = DirectX::XMMatrixTranslation(+5.0f, 3.5f, -10.0f + i*5.0f);
+
+            left_sphere->geo = _scene_geo;
+            left_sphere->submesh_ptr = &_scene_geo->draw_args[_sphere_submesh_name];
+            left_sphere->obj_cb_index = obj_cb_index++;
+            DirectX::XMStoreFloat4x4(&left_sphere->world, left_sphere_world);
+
+            right_sphere->geo = _scene_geo;
+            right_sphere->submesh_ptr = &_scene_geo->draw_args[_sphere_submesh_name];
+            right_sphere->obj_cb_index = obj_cb_index++;
+            DirectX::XMStoreFloat4x4(&right_sphere->world, right_sphere_world);
+
+            _render_items.push_back(std::move(left_sphere));
+		    _render_items.push_back(std::move(right_sphere));
+        }
     }
     
     // ==================== Build Frame Resources ====================
@@ -418,8 +457,8 @@ void Scene::Draw(Graphics& graphics) const noexcept {
         cmd_lst->SetGraphicsRootDescriptorTable(0, handle);
 
         // draw
-        const auto& submesh = render_item->GetSubmesh();
-        cmd_lst->IASetPrimitiveTopology(submesh.primitive_type);
-        cmd_lst->DrawIndexedInstanced(submesh.index_count, 1, submesh.start_index_location, submesh.base_vertex_location, 0);
+        const auto* const submesh = render_item->submesh_ptr;
+        cmd_lst->IASetPrimitiveTopology(submesh->primitive_type);
+        cmd_lst->DrawIndexedInstanced(submesh->index_count, 1, submesh->start_index_location, submesh->base_vertex_location, 0);
     }
 }
