@@ -315,7 +315,8 @@ void Graphics::EndFrame() {
 	_curr_back_buffer = (_curr_back_buffer + 1) % _swap_chain_buffer_count;
 
     // Advance the fence value to mark commands up to this fence point.
-    _curr_frame_resource->fence = ++_current_fence;
+    _current_fence++;
+    _curr_frame_resource->fence = _current_fence;
     PutFence(_current_fence);
 }
 

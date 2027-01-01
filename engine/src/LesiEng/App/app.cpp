@@ -8,10 +8,10 @@
 #include <LesiEng/Window/window.hpp>
 #include <LesiEng/Graphics/graphics.hpp>
 #include <LesiEng/ImGUI/Imgui_layer.hpp>
-// #include <LesiEng/App/scene.hpp>
+#include <LesiEng/App/scene.hpp>
 #include <LesiEng/App/app.hpp>
 
-#define NUM_FRAMES_IN_FLIGHT 3
+#define NUM_FRAMES_IN_FLIGHT 1
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");
@@ -41,6 +41,10 @@ App::App(const int width, const int height, const char* name) {
 }
 
 App::~App() {
+    // Ensure all GPU commands have finished executing before destroying scene resources,
+    // preventing the command allocator from referencing resources that have been released.
+    _graphics->WaitForGpu();
+
     Logger::Log("App destroyed");
 }
 
@@ -87,23 +91,23 @@ void App::InitScene() {
     _phi = lesi_math::pi_f/4.0f;
     _radius = 5.0f;
 
-    // _scene = std::make_unique<Scene>(*_graphics);
-    // _scene->OnResize(_window->GetAspectRatio());
+    _scene = std::make_unique<Scene>(*_graphics, NUM_FRAMES_IN_FLIGHT);
+    _scene->OnResize(_window->GetAspectRatio());
 }
 
 void App::DrawScene() {
     if(_window_size_changed) {
-        // _scene->OnResize(_window->GetAspectRatio());
+        _scene->OnResize(_window->GetAspectRatio());
         _window_size_changed = false;
     }
     if(_pso_state_changed) {
-        // _scene->BuildPSO(*_graphics, _wireframe);
+        _scene->BuildPSO(*_graphics, _wireframe);
         _pso_state_changed = false;
     }
 
-    // _scene->Update(_theta, _phi, _radius);
-    // _scene->Bind(*_graphics);
-    // _scene->Draw(*_graphics);
+    _scene->Update(_theta, _phi, _radius);
+    _scene->Bind(*_graphics);
+    _scene->Draw(*_graphics);
 }
 
 void App::ProcessEvents() {

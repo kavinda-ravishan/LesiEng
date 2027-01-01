@@ -15,7 +15,7 @@ namespace lesi_d3d_utils {
 // vary from app-to-app.
 struct RenderItem final {
 public:
-	RenderItem();
+	RenderItem(const UINT num_frame_resources);
 	~RenderItem();
 
 	DISABLE_COPY_AND_MOVE(RenderItem);
@@ -31,8 +31,8 @@ public:
 	// Dirty flag indicating the object data has changed and we need to update the constant buffer.
 	// Because we have an object cbuffer for each FrameResource, we have to apply the
 	// update to each FrameResource.  Thus, when we modify obect data we should set 
-	// _num_frames_dirty = NUM_FRAME_RESOURCES so that each frame resource gets the update.
-	// UINT num_frames_dirty{NUM_FRAME_RESOURCES};
+	// _num_frames_dirty = num_frame_resources so that each frame resource gets the update.
+	UINT num_frames_dirty{};
 
 	// Index into GPU constant buffer corresponding to the ObjectCB 
 	// for this render item.

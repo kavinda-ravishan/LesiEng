@@ -28,7 +28,7 @@ private:
     std::unique_ptr<class ImGUILayer> _imgui_layer{};
     std::unique_ptr<lesi_utils::GameTimer> _timer{};
     
-    // std::unique_ptr<class Scene> _scene{};
+    std::unique_ptr<class Scene> _scene{};
 
     bool _paused{false};
     bool _paused_by_window_focus{false};
