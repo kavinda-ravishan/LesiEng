@@ -57,7 +57,7 @@ static void CALLBACK InfoQueuCallback(
     Logger::Log("[D3D12] " + std::string(description), log_level);
 }
 
-Graphics::Graphics(const int client_width, const int client_height, const std::shared_ptr<const Window> window, const uint32_t num_frames_in_flight)
+Graphics::Graphics(const int client_width, const int client_height, const std::shared_ptr<const Window> window, const UINT num_frames_in_flight)
     : _window(window)
 {
     Logger::Log("Graphics initializing");

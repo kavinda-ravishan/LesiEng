@@ -11,7 +11,7 @@ class Graphics final {
     friend class GraphicsResource;
 
 public:
-    Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window, const uint32_t num_frames_in_flight);
+    Graphics(const int client_width, const int client_height, const std::shared_ptr<const class Window> window, const UINT num_frames_in_flight);
     ~Graphics();
 
     DISABLE_COPY_AND_MOVE(Graphics);
