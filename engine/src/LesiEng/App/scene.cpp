@@ -122,13 +122,18 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
     
     // ==================== Build Frame Resources ====================
     {
-        _frame_resource = std::make_unique<FrameResource>(GetDevice(graphics), static_cast<UINT>(_render_items.size()));
+        for(UINT i=0; i<num_frames_in_flight; ++i) {
+            auto frame_resource = std::make_unique<FrameResource>(GetDevice(graphics), 1u, static_cast<UINT>(_render_items.size()));
+            _frame_resources.push_back(std::move(frame_resource));
+        }
     }
 
     // ==================== CBV info ====================
     {
-        _num_obj_cdvs = _render_items.size();
-        _num_pass_cdvs = num_frames_in_flight; // one per frame
+        // Need a CBV descriptor for each object for each frame resource.
+        _num_obj_cdvs = _frame_resources.size() * _render_items.size();
+        // one per frame
+        _num_pass_cdvs = _frame_resources.size();
         _num_cdvs = _num_obj_cdvs + _num_pass_cdvs;
         _pass_cbv_offset = _num_obj_cdvs;
     }
@@ -151,23 +156,28 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
         );
     }
     
-    // ==================== Build Constant Buffers ====================
+    // ==================== Build Constant Buffer Views ====================
     {
         std::vector<D3D12_CONSTANT_BUFFER_VIEW_DESC> cbv_desc_arr(_num_cdvs);
         UINT k{0};
         // Constant buffer to store the constants.
 
         // object cbuff
-        const auto& object_cbuff = _frame_resource->object_cbuff;
-        for(size_t i=0; i<_num_obj_cdvs; ++i, ++k) {
-            cbv_desc_arr[k].BufferLocation = object_cbuff->GetGPUVirtualAddress(i);
-            cbv_desc_arr[k].SizeInBytes = object_cbuff->GetElementByteSize();
+        for(size_t frame_index = 0; frame_index < _frame_resources.size(); ++frame_index) {
+            
+            const auto& object_cbuff = _frame_resources[frame_index]->object_cbuff;
+            
+            for(size_t item_index=0; item_index<_render_items.size(); ++item_index, ++k) {
+                cbv_desc_arr[k].BufferLocation = object_cbuff->GetGPUVirtualAddress(item_index);
+                cbv_desc_arr[k].SizeInBytes = object_cbuff->GetElementByteSize();
+            }
         }
         
         // pass cbuff
-        const auto& pass_cbuff = _frame_resource->pass_cbuff;
-        for(size_t i=0; i<_num_pass_cdvs; ++i, ++k) {
-            cbv_desc_arr[k].BufferLocation = pass_cbuff->GetGPUVirtualAddress(i);
+        for(size_t frame_index=0; frame_index<_frame_resources.size(); ++frame_index, ++k) {
+            const auto& pass_cbuff = _frame_resources[frame_index]->pass_cbuff;
+            
+            cbv_desc_arr[k].BufferLocation = pass_cbuff->GetGPUVirtualAddress(0);
             cbv_desc_arr[k].SizeInBytes = pass_cbuff->GetElementByteSize();
         }
 
@@ -326,19 +336,8 @@ void Scene::UpdateCamera(const float theta, const float phi, const float radius)
     DirectX::XMStoreFloat4x4(&_view, view);
 }
 
-void Scene::UpdateMainPassCB() noexcept {
-    DirectX::XMMATRIX proj = DirectX::XMLoadFloat4x4(&_proj);
-    DirectX::XMMATRIX view = DirectX::XMLoadFloat4x4(&_view);
-    DirectX::XMMATRIX view_proj = view * proj;
-
-    PassConstants pass_constants{};
-    DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
-    const auto& pass_cbuff = _frame_resource->pass_cbuff;
-    pass_cbuff->CopyData(0, pass_constants);
-}
-
 void Scene::UpdateObjectCBs() noexcept {
-    const auto& object_cbuff = _frame_resource->object_cbuff;
+    const auto& object_cbuff = _curr_frame_resource->object_cbuff;
     for(auto& render_item : _render_items) {
 
         if(render_item->num_frames_dirty > 0) {
@@ -352,10 +351,26 @@ void Scene::UpdateObjectCBs() noexcept {
     }
 }
 
+void Scene::UpdateMainPassCB() noexcept {
+    DirectX::XMMATRIX proj = DirectX::XMLoadFloat4x4(&_proj);
+    DirectX::XMMATRIX view = DirectX::XMLoadFloat4x4(&_view);
+    DirectX::XMMATRIX view_proj = view * proj;
+
+    PassConstants pass_constants{};
+    DirectX::XMStoreFloat4x4(&pass_constants.view_proj, DirectX::XMMatrixTranspose(view_proj));
+    const auto& pass_cbuff = _curr_frame_resource->pass_cbuff;
+    pass_cbuff->CopyData(0, pass_constants);
+}
+
 void Scene::Update(const float theta, const float phi, const float radius) noexcept {
     UpdateCamera(theta, phi, radius);
-    UpdateMainPassCB();
+
+    // Cycle through the circular frame resource array.
+    _curr_frame_resource_index = (_curr_frame_resource_index + 1) % _frame_resources.size();
+    _curr_frame_resource = _frame_resources[_curr_frame_resource_index].get();
+
     UpdateObjectCBs();
+    UpdateMainPassCB();
 }
 
 void Scene::Bind(Graphics& graphics) const noexcept {
@@ -374,9 +389,10 @@ void Scene::Bind(Graphics& graphics) const noexcept {
     ID3D12DescriptorHeap* descriptor_heaps[]{ _cbv_heap.Get() };
     cmd_lst->SetDescriptorHeaps(std::size(descriptor_heaps), descriptor_heaps);
 
+    const UINT pass_cbv_index = _pass_cbv_offset + _curr_frame_resource_index;
     CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
         _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
-        _pass_cbv_offset, 
+        pass_cbv_index, 
         _cbv_srv_uav_descriptor_size
     );
     // pass cbuff (b1)
@@ -388,9 +404,10 @@ void Scene::Draw(Graphics& graphics) const noexcept {
 
     for(const auto& render_item : _render_items) {
         // bind obj cbuff
+        const UINT obj_cbv_Index = (_curr_frame_resource_index * _render_items.size()) + render_item->obj_cb_index;
         CD3DX12_GPU_DESCRIPTOR_HANDLE handle(
             _cbv_heap->GetGPUDescriptorHandleForHeapStart(), 
-            render_item->obj_cb_index, 
+            obj_cbv_Index, 
             _cbv_srv_uav_descriptor_size
         );
         // object cbuff (b0)

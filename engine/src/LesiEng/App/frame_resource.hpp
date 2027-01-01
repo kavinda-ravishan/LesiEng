@@ -21,7 +21,7 @@ struct ObjectConstants {
 // the needed resources.
 struct FrameResource {
 public:
-    FrameResource(ID3D12Device* device, const UINT object_count);
+    FrameResource(ID3D12Device* device, const UINT pass_count, const UINT object_count);
     ~FrameResource();
 
     DISABLE_COPY_AND_MOVE(FrameResource);

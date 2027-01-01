@@ -11,7 +11,7 @@
 #include <LesiEng/App/scene.hpp>
 #include <LesiEng/App/app.hpp>
 
-#define NUM_FRAMES_IN_FLIGHT 1
+#define NUM_FRAMES_IN_FLIGHT 3
 
 static void UpdateViewWindow(float& theta, float& phi, float& radius) {
 	ImGui::Begin("Update View");

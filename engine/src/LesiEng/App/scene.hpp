@@ -29,8 +29,8 @@ public:
 
 private:
 	void UpdateCamera(const float theta, const float phi, const float radius) noexcept;
-	void UpdateMainPassCB() noexcept;
 	void UpdateObjectCBs() noexcept;
+	void UpdateMainPassCB() noexcept;
 
 private:
     // ==================== Camera ====================
@@ -44,7 +44,9 @@ private:
     std::vector<std::unique_ptr<struct RenderItem>> _render_items{};
 
     // ==================== Frame Resources ====================
-    std::unique_ptr<struct FrameResource> _frame_resource{};
+    std::vector<std::unique_ptr<struct FrameResource>> _frame_resources{};
+    struct FrameResource* _curr_frame_resource{};
+    UINT _curr_frame_resource_index{};
 
     // ==================== CBuf ====================
     UINT _num_obj_cdvs{};
