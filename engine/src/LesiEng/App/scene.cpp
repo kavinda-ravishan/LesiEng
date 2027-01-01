@@ -88,13 +88,13 @@ Scene::Scene(Graphics &graphics, const UINT num_frames_in_flight) {
         box_submesh.index_count = static_cast<UINT>(box.indices.size());
         box_submesh.base_vertex_location = box_vertex_offset;
         box_submesh.start_index_location = box_index_offset;
-        box_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+        box_submesh.primitive_type = _primitive_topology;
 
         lesi_d3d_utils::SubmeshGeometry box2_submesh{};
         box2_submesh.index_count = static_cast<UINT>(box2.indices.size());
         box2_submesh.base_vertex_location = box2_vertex_offset;
         box2_submesh.start_index_location = box2_index_offset;
-        box2_submesh.primitive_type = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+        box2_submesh.primitive_type = _primitive_topology;
 
         _scene_geo->draw_args[_box_submesh_name] = box_submesh;
         _scene_geo->draw_args[_box2_submesh_name] = box2_submesh;
@@ -301,7 +301,7 @@ void Scene::BuildPSO(Graphics &graphics, const bool wireframe) {
     pso_desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
     pso_desc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
     pso_desc.SampleMask = UINT_MAX;
-    pso_desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    pso_desc.PrimitiveTopologyType = _primitive_topology_type;
     pso_desc.NumRenderTargets = 1;
     pso_desc.RTVFormats[0] = GetBackBufferFormat(graphics);
     pso_desc.SampleDesc.Count = Get4XMsaaState(graphics) ? 4 : 1;

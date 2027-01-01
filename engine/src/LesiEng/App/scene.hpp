@@ -67,4 +67,6 @@ private:
 
     // ==================== PSO ====================
     std::queue<Microsoft::WRL::ComPtr<ID3D12PipelineState>> _pso{};
+    const D3D_PRIMITIVE_TOPOLOGY _primitive_topology{D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST};
+    const D3D12_PRIMITIVE_TOPOLOGY_TYPE _primitive_topology_type{D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE};
 };
